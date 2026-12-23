@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plantation · Prithvi Realcon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <style>
+/* =========================================================
+   Prithvi Realcon · cardamom plantation
+   Transparent "glass" theme with soft motion
+   ========================================================= */
+:root {
+  --ink: #f2f8ee;
+  --muted: rgba(235, 245, 230, 0.72);
+  --pod: #b9d37f;
+  --gold: #e7b75a;
+  --danger: #ff8a7a;
+  --glass: rgba(255, 255, 255, 0.11);
+  --glass-strong: rgba(255, 255, 255, 0.18);
+  --edge: rgba(255, 255, 255, 0.24);
+  --shadow: 0 18px 50px rgba(0, 20, 8, 0.35);
+  --radius: 20px;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  color: var(--ink);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0 0 .4em; letter-spacing: .2px; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.3rem; }
+p { margin: .3rem 0; }
+a { color: inherit; }
+.muted { color: var(--muted); }
+.eyebrow { text-transform: uppercase; letter-spacing: 2px; font-size: .72rem; color: var(--pod); margin: 0; }
+
+/* ---------- animated scene ---------- */
+.scene {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(185, 211, 127, 0.28), transparent 60%),
+    radial-gradient(900px 700px at 110% 110%, rgba(231, 183, 90, 0.18), transparent 60%),
+    linear-gradient(-45deg, #0d2415, #17402a, #2b6a3d, #123521);
+  background-size: auto, auto, 400% 400%;
+  animation: drift 26s ease infinite;
+  background-attachment: fixed;
+}
+@keyframes drift {
+  0%   { background-position: 0 0, 0 0, 0% 50%; }
+  50%  { background-position: 0 0, 0 0, 100% 50%; }
+  100% { background-position: 0 0, 0 0, 0% 50%; }
+}
+.orbs { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.orbs span {
+  position: absolute; width: 38vmax; height: 38vmax; border-radius: 50%;
+  background: radial-gradient(circle, rgba(185, 211, 127, .35), transparent 65%);
+  filter: blur(10px);
+  animation: float 22s ease-in-out infinite;
+}
+.orbs span:nth-child(1) { top: -12vmax; left: -10vmax; }
+.orbs span:nth-child(2) { bottom: -14vmax; right: -8vmax; animation-delay: -6s; background: radial-gradient(circle, rgba(231,183,90,.25), transparent 65%); }
+.orbs span:nth-child(3) { top: 30%; left: 40%; width: 26vmax; height: 26vmax; animation-delay: -12s; }
+.orbs span:nth-child(4) { top: 60%; left: -6vmax; width: 20vmax; height: 20vmax; animation-delay: -17s; }
+@keyframes float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(4vmax, -3vmax) scale(1.08); }
+}
+
+/* ---------- glass ---------- */
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+}
+.card { padding: 1.25rem 1.3rem; }
+.page-head { padding: 1rem 1.3rem; margin-bottom: 1rem; display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: center; justify-content: space-between; }
+.page-head p { color: var(--muted); max-width: 60ch; }
+
+.fade-up { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%,60% { transform: translateX(-8px); }
+  40%,80% { transform: translateX(8px); }
+}
+.shake { animation: shake .45s ease; }
+.leaving { animation: leave .45s ease forwards; }
+@keyframes leave { to { opacity: 0; transform: translateY(-14px) scale(.97); } }
+
+/* ---------- login ---------- */
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
+.login-card { width: min(420px, 100%); padding: 2.2rem 2rem; text-align: center; animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
+.login-card .stack { text-align: left; }
+.brand-mark { font-size: 2.6rem; display: inline-block; animation: sway 4s ease-in-out infinite; }
+@keyframes sway { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+
+/* ---------- forms ---------- */
+.stack { display: grid; gap: .9rem; }
+.field, label { display: grid; gap: .35rem; font-size: .92rem; }
+.field > span, label > span { color: var(--muted); }
+input, select, textarea {
+  font: inherit;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  padding: .6rem .75rem;
+  width: 100%;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+select option { background: #173a24; color: var(--ink); }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--pod);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 4px rgba(185, 211, 127, 0.18);
+}
+input[type="number"] { font-variant-numeric: tabular-nums; }
+.check { display: flex; align-items: center; gap: .5rem; color: var(--muted); }
+.check input { width: auto; }
+.form-msg {
+  background: rgba(255, 138, 122, 0.16);
+  border: 1px solid rgba(255, 138, 122, 0.5);
+  color: #ffd9d3;
+  border-radius: 12px;
+  padding: .6rem .8rem;
+  margin: .6rem 0 .8rem;
+  text-align: left;
+  font-size: .92rem;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  font: inherit; font-weight: 500;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  padding: .6rem 1rem;
+  cursor: pointer;
+  transition: transform .15s ease, background .2s, box-shadow .2s;
+}
+.btn:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+.btn:active { transform: translateY(0) scale(.98); }
+.btn:disabled { opacity: .6; cursor: wait; transform: none; }
+.btn.primary { background: linear-gradient(135deg, #b9d37f, #7d9a46); color: #0d2415; border-color: transparent; font-weight: 700; }
+.btn.primary:hover { background: linear-gradient(135deg, #cbe28f, #8ca953); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: .4rem .7rem; font-size: .88rem; }
+.btn.danger { color: #ffd9d3; border-color: rgba(255, 138, 122, .45); }
+.btn.wide { width: 100%; }
+.icon-btn {
+  font: inherit; background: transparent; color: var(--ink);
+  border: 1px solid rgba(255,255,255,.22); border-radius: 10px; width: 2.1rem; height: 2.1rem;
+  cursor: pointer; transition: background .2s, transform .15s;
+}
+.icon-btn:hover { background: rgba(255,255,255,.16); transform: translateY(-1px); }
+.icon-btn.danger:hover { background: rgba(255,138,122,.22); }
+
+/* ---------- top bar ---------- */
+.topbar {
+  position: sticky; top: .7rem; z-index: 10;
+  margin: .7rem auto 0; width: min(1280px, calc(100% - 1.4rem));
+  padding: .6rem .9rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem;
+  animation: rise .6s ease both;
+}
+.brand { text-decoration: none; font-family: var(--font-display); font-size: 1.1rem; display: flex; align-items: center; gap: .4rem; margin-right: auto; }
+.brand .brand-mark { font-size: 1.3rem; animation: none; }
+.nav { display: flex; flex-wrap: wrap; gap: .25rem; }
+.nav a {
+  text-decoration: none; padding: .4rem .75rem; border-radius: 999px;
+  color: var(--muted); transition: background .2s, color .2s;
+}
+.nav a:hover { background: rgba(255,255,255,.12); color: var(--ink); }
+.nav a.active { background: rgba(185,211,127,.25); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(185,211,127,.5); }
+.userbox { display: flex; align-items: center; gap: .5rem; }
+.chip { background: rgba(255,255,255,.12); border-radius: 999px; padding: .3rem .7rem; font-size: .88rem; }
+
+/* ---------- layout ---------- */
+.view { width: min(1280px, calc(100% - 1.4rem)); margin: 1.1rem auto 3rem; }
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1rem; align-items: start; }
+.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+.grid-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.chart-box { position: relative; height: 290px; }
+.section-title { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; flex-wrap: wrap; margin-bottom: .6rem; }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } .topbar { position: static; } }
+
+/* ---------- KPI tiles ---------- */
+.kpi { padding: 1rem 1.1rem; }
+.kpi .label { color: var(--muted); font-size: .85rem; }
+.kpi .value { font-family: var(--font-display); font-size: 1.6rem; margin-top: .2rem; font-variant-numeric: tabular-nums; }
+.kpi .sub { color: var(--muted); font-size: .8rem; }
+.kpi .bar { height: 3px; border-radius: 3px; margin-top: .6rem; background: linear-gradient(90deg, var(--pod), var(--gold)); transform-origin: left; animation: grow 1.2s ease both; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---------- cats (labour inputs) ---------- */
+.cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .7rem; }
+.cat small { color: var(--pod); font-size: .78rem; }
+.total-box {
+  margin-top: .9rem; padding: .8rem 1rem; border-radius: 14px;
+  background: rgba(185,211,127,.14); border: 1px dashed rgba(185,211,127,.5);
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .95rem;
+}
+.total-box b { font-variant-numeric: tabular-nums; }
+.total-box .grand { font-family: var(--font-display); font-size: 1.15rem; color: var(--gold); }
+
+/* ---------- tables ---------- */
+.tbl-wrap { overflow: auto; border-radius: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { padding: .55rem .6rem; text-align: left; border-bottom: 1px solid rgba(255,255,255,.12); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; font-size: .8rem; text-transform: uppercase; letter-spacing: .6px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr { transition: background .2s; }
+tbody tr:hover { background: rgba(255,255,255,.07); }
+td.actions { white-space: nowrap; text-align: right; }
+td.actions .icon-btn { margin-left: .25rem; }
+.empty { color: var(--muted); padding: 1rem 0; text-align: center; }
+.badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .75rem; background: rgba(255,255,255,.14); }
+.badge.create { background: rgba(185,211,127,.3); }
+.badge.update { background: rgba(127,179,213,.3); }
+.badge.delete { background: rgba(255,138,122,.3); }
+.badge.setting { background: rgba(231,183,90,.3); }
+
+/* ---------- settings ---------- */
+.set-list { display: grid; gap: .5rem; margin-bottom: .9rem; }
+.srow, .addrow { display: grid; gap: .45rem; align-items: center; }
+.srow.label-row  { grid-template-columns: minmax(0,1fr) auto auto auto; }
+.srow.value-row  { grid-template-columns: minmax(0,1fr) 120px auto auto auto; }
+.srow.field-row  { grid-template-columns: minmax(0,1fr) 110px minmax(0,1.3fr) auto auto auto; }
+.addrow.label-row { grid-template-columns: minmax(0,1fr) auto; }
+.addrow.value-row { grid-template-columns: minmax(0,1fr) 120px auto; }
+.addrow.field-row { grid-template-columns: minmax(0,1fr) 110px minmax(0,1.3fr) auto; }
+.srow input, .srow select, .addrow input, .addrow select { padding: .45rem .6rem; }
+.chk { display: flex; align-items: center; gap: .3rem; font-size: .82rem; color: var(--muted); white-space: nowrap; }
+.chk input { width: auto; }
+.addrow { border-top: 1px dashed rgba(255,255,255,.2); padding-top: .8rem; margin-top: .4rem; }
+.hint { color: var(--muted); font-size: .85rem; margin: .2rem 0 .6rem; }
+.range-bar { display: flex; flex-wrap: wrap; gap: .6rem; }
+.range-bar label { display: flex; align-items: center; gap: .4rem; color: var(--muted); font-size: .9rem; }
+.range-bar input { width: auto; padding: .45rem .6rem; }
+.section-title { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.form-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
+.detail { white-space: pre-wrap; font-size: .8rem; background: rgba(0,0,0,.2); padding: .5rem; border-radius: 10px; max-width: 46ch; }
+details summary { cursor: pointer; color: var(--pod); }
+@media (max-width: 640px) {
+  .srow, .addrow { grid-template-columns: 1fr !important; }
+  .view { width: calc(100% - 1rem); }
+}
+
+/* ---------- toasts & loader ---------- */
+.toasts { position: fixed; right: 1rem; bottom: 1rem; display: grid; gap: .5rem; z-index: 50; }
+.toast {
+  padding: .7rem 1rem; border-radius: 14px; min-width: 220px;
+  background: rgba(20, 52, 31, .85); border: 1px solid rgba(185,211,127,.5);
+  box-shadow: var(--shadow); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  animation: toast-in .4s cubic-bezier(.2,.7,.2,1) both, toast-out .4s ease 2.6s forwards;
+}
+.toast.error { border-color: rgba(255,138,122,.7); }
+@keyframes toast-in { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(10px); } }
+.loader { padding: 1.5rem; text-align: center; color: var(--muted); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+.card-err { padding: 1.2rem; color: #ffd9d3; border-color: rgba(255,138,122,.5); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+</style>
+  <script>
+    // Guard: send people without a session back to sign-in before anything renders.
+    try {
+      var s = JSON.parse(localStorage.getItem('prithvi.session.v2'));
+      if (!s || !s.token || new Date(s.expires) <= new Date()) location.replace('index.html');
+    } catch (e) { location.replace('index.html'); }
+  </script>
+</head>
+<body class="scene">
+  <div class="orbs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+  <header class="topbar glass">
+    <a class="brand" href="#dashboard"><span class="brand-mark">🌿</span> Prithvi Realcon</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#dashboard" data-route="dashboard">Dashboard</a>
+      <a href="#labour" data-route="labour">Labour</a>
+      <a href="#medicine" data-route="medicine">Medicine</a>
+      <a href="#expense" data-route="expense">Expenses</a>
+      <a href="#production" data-route="production">Production</a>
+      <a href="#settings" data-route="settings">Settings</a>
+      <a href="#logs" data-route="logs">Log</a>
+    </nav>
+    <div class="userbox">
+      <span class="chip" id="userChip"></span>
+      <button class="btn ghost small" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </header>
+
+  <main id="view" class="view"></main>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+// Supabase connection. The anon key is public by design; the database is
+// locked by row-level security and only reachable through the app_* functions.
+window.APP_CONFIG = {
+  SUPABASE_URL: 'https://rircipirclkadgamkega.supabase.co',
+  SUPABASE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpcmNpcGlyY2xrYWRnYW1rZWdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMTkxMzQsImV4cCI6MjExMzU5NTEzNH0.0tbIDqOeWc4PIoOvAxWKz10VefSz7CInDwGzo6wnOSg'
+};
+
+</script>
+  <script>
+// Small client for the Supabase RPC functions (no extra library needed).
+(() => {
+  'use strict';
+  const SESSION_KEY = 'prithvi.session.v2';
+  const { SUPABASE_URL, SUPABASE_KEY } = window.APP_CONFIG;
+
+  async function rpc(fn, body) {
+    let res;
+    try {
+      res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+    } catch (e) {
+      throw new Error('Cannot reach the database. Check the internet connection.');
+    }
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
+    if (!res.ok) {
+      throw new Error((data && (data.message || data.error)) || `Database error ${res.status}`);
+    }
+    return data;
+  }
+
+  const Api = {
+    rpc,
+    session() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+        if (s && s.token && new Date(s.expires) > new Date()) return s;
+      } catch (e) { /* no session */ }
+      return null;
+    },
+    save(s) { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); },
+    clear() { localStorage.removeItem(SESSION_KEY); },
+
+    // Every data call goes through app_api(token, action, payload).
+    async call(action, payload = {}) {
+      const s = this.session();
+      if (!s) { location.replace('index.html'); throw new Error('Please sign in again.'); }
+      try {
+        return await rpc('app_api', { p_token: s.token, p_action: action, p_payload: payload });
+      } catch (e) {
+        if (/session expired|sign in/i.test(e.message)) {
+          this.clear();
+          location.replace('index.html');
+        }
+        throw e;
+      }
+    }
+  };
+
+  window.Api = Api;
+})();
+
+</script>
+  <script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     helpers
+     ========================================================= */
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const N = v => Number(v) || 0;
+  const sum = (arr, fn) => arr.reduce((t, x) => t + N(fn(x)), 0);
+  const money = v => '₹ ' + N(v).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  const fmtNum = v => N(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const todayStr = () => new Date().toLocaleDateString('en-CA');
+  const monthStart = () => todayStr().slice(0, 8) + '01';
+  const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+  const fmtTime = t => new Date(t).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  const slug = s => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'field';
+  const byOrder = (a, b) => (a.sort_order - b.sort_order) || (a.id - b.id);
+  const PALETTE = ['#b9d37f', '#e7b75a', '#e07a5f', '#7fb3d5', '#c39bd3', '#76d7c4', '#f5b041', '#85c1e9', '#f1948a', '#a9dfbf'];
+  const AREA_OTHER = 'Miscellaneous';
+
+  const KIND_TEXT = {
+    labour: { title: 'Labour attendance', sub: 'Enter the number of men and women per day. Wages are rate × count, plus bus fare per person.' },
+    medicine: { title: 'Medicine used', sub: 'Pick the area, the item and the quantity used (ltr or kg).' },
+    expense: { title: 'Other expenses', sub: 'Expenses done in an area, or miscellaneous, with a remark.' },
+    production: { title: 'Production by lot', sub: 'Each lot runs for the lot length set in Settings (45 days by default).' }
+  };
+
+  /* =========================================================
+     state
+     ========================================================= */
+  let settings = [];
+  let editing = null;          // record being edited (full object)
+  let recMap = {};            // id -> record for the entry page on screen
+  let currentPage = null;
+  const ranges = {};           // per page: { from, to }
+  const charts = [];
+
+  // active items for a scope, in order
+  const cfg = scope => settings.filter(s => s.scope === scope && s.active).sort(byOrder);
+  const fields = kind => cfg('field:' + kind);
+  const configNum = key => {
+    const it = settings.find(s => s.scope === 'config' && s.meta && s.meta.key === key);
+    return it && it.value != null ? N(it.value) : null;
+  };
+  const busFare = () => configNum('bus_fare') ?? 0;
+  const lotDays = () => configNum('lot_days') ?? 45;
+
+  /* =========================================================
+     toasts & charts
+     ========================================================= */
+  function toast(text, type = 'ok') {
+    const el = document.createElement('div');
+    el.className = 'toast' + (type === 'error' ? ' error' : '');
+    el.textContent = text;
+    $('#toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function setupChartDefaults() {
+    if (typeof Chart === 'undefined') return;
+    Chart.defaults.color = 'rgba(242,248,238,.85)';
+    Chart.defaults.borderColor = 'rgba(255,255,255,.1)';
+    Chart.defaults.font.family = "'DM Sans', system-ui, sans-serif";
+    Chart.defaults.plugins.legend.labels.boxWidth = 12;
+    Chart.defaults.animation.duration = 900;
+  }
+  function drawChart(id, config) {
+    const el = document.getElementById(id);
+    if (!el || typeof Chart === 'undefined') return;
+    charts.push(new Chart(el, config));
+  }
+  function clearCharts() { while (charts.length) charts.pop().destroy(); }
+
+  /* =========================================================
+     routing
+     ========================================================= */
+  const view = () => $('#view');
+
+  const ROUTES = {
+    dashboard: renderDashboard,
+    labour: () => renderEntry('labour'),
+    medicine: () => renderEntry('medicine'),
+    expense: () => renderEntry('expense'),
+    production: () => renderEntry('production'),
+    settings: renderSettings,
+    logs: renderLogs
+  };
+
+  async function loadSettings() { settings = await Api.call('settings_list', {}); }
+
+  async function route() {
+    const name = (location.hash || '#dashboard').slice(1);
+    const page = ROUTES[name] ? name : 'dashboard';
+    if (page !== currentPage) { editing = null; currentPage = page; }
+    document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.route === page));
+    clearCharts();
+    view().innerHTML = '<div class="glass loader">Loading…</div>';
+    try {
+      await loadSettings();
+      await ROUTES[page]();
+    } catch (e) {
+      view().innerHTML = `<div class="glass card card-err fade-up"><h2>Could not load this page</h2><p>${esc(e.message)}</p><button class="btn small" id="retry" type="button">Try again</button></div>`;
+      $('#retry').addEventListener('click', route);
+    }
+  }
+
+  function rangeBar(key) {
+    const r = ranges[key] || (ranges[key] = { from: monthStart(), to: todayStr() });
+    return `<div class="range-bar">
+      <label>From <input type="date" data-range="${key}" data-side="from" value="${r.from}"></label>
+      <label>To <input type="date" data-range="${key}" data-side="to" value="${r.to}"></label>
+    </div>`;
+  }
+
+  /* =========================================================
+     entry pages (labour, medicine, expense, production)
+     ========================================================= */
+  function select(name, label, options, selected) {
+    const has = options.includes(selected);
+    return `<label><span>${label}</span><select name="${name}" required>
+      <option value="">— choose —</option>
+      ${options.map(o => `<option ${o === selected ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+      ${selected && !has ? `<option selected>${esc(selected)}</option>` : ''}
+    </select></label>`;
+  }
+
+  function customInput(f, val) {
+    const m = f.meta || {};
+    const name = `cf_${m.key}`;
+    const v = val ?? '';
+    if (m.type === 'select') {
+      return `<label><span>${esc(f.label)}</span><select name="${name}">
+        <option value="">—</option>
+        ${(m.options || []).map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+      </select></label>`;
+    }
+    const type = m.type === 'number' ? 'number' : m.type === 'date' ? 'date' : 'text';
+    return `<label><span>${esc(f.label)}</span><input type="${type}" ${type === 'number' ? 'step="any"' : ''} name="${name}" value="${esc(v)}"></label>`;
+  }
+
+  function formFields(kind, rec) {
+    const d = rec?.data || {};
+    const custom = d.custom || {};
+    let h = `<label><span>${kind === 'production' ? 'Lot start date' : 'Date'}</span>
+      <input type="date" name="rec_date" required value="${rec?.rec_date || todayStr()}"></label>`;
+
+    if (kind === 'labour') {
+      const cats = cfg('labour');
+      h += cats.length ? `<div class="cats">` + cats.map(c => {
+        const line = (d.lines || []).find(l => String(l.id) === String(c.id));
+        return `<label class="cat"><span>${esc(c.label)} <small>₹ ${fmtNum(c.value)} / day</small></span>
+          <input type="number" min="0" step="1" name="cnt_${c.id}" data-rate="${N(c.value)}" value="${line ? line.count : ''}" placeholder="0"></label>`;
+      }).join('') + `</div><div class="total-box" id="liveTotals"></div>`
+        : `<p class="hint">No labour categories yet. Add them in Settings.</p>`;
+    }
+    if (kind === 'medicine') {
+      h += select('area', 'Area', cfg('area').map(a => a.label), rec?.area)
+        + `<label><span>Medicine / item</span><input name="name" value="${esc(d.name || '')}" placeholder="e.g. Fertiliser"></label>`
+        + select('unit', 'Unit', cfg('medicine_unit').map(u => u.label), d.unit)
+        + `<label><span>Quantity used</span><input type="number" step="0.01" min="0" name="qty" required value="${rec?.qty ?? ''}"></label>`;
+    }
+    if (kind === 'expense') {
+      h += select('area', 'Area / miscellaneous', [...cfg('area').map(a => a.label), AREA_OTHER], rec?.area)
+        + select('head', 'Expense head', cfg('expense_head').map(x => x.label), d.head)
+        + `<label><span>Amount ₹</span><input type="number" step="0.01" min="0" name="amount" required value="${rec?.amount ?? ''}"></label>`
+        + `<label><span>Remark</span><textarea name="remark" rows="2">${esc(d.remark || '')}</textarea></label>`;
+    }
+    if (kind === 'production') {
+      h += `<label><span>Lot number</span><input name="lot" required value="${esc(d.lot || '')}" placeholder="e.g. L-07"></label>
+        <p class="hint" id="lotEnd"></p>`
+        + select('area', 'Area', cfg('area').map(a => a.label), rec?.area)
+        + `<label><span>Production (kg)</span><input type="number" step="0.01" min="0" name="qty" required value="${rec?.qty ?? ''}"></label>`;
+    }
+    h += fields(kind).map(f => customInput(f, custom[f.meta?.key])).join('');
+    return h;
+  }
+
+  // columns for the entries table; custom columns are appended automatically
+  const COLS = {
+    labour: [
+      ['Date', r => r.rec_date],
+      ['Persons', r => N(r.data?.persons), 'num'],
+      ['Wages', r => money(r.data?.wages), 'num'],
+      ['Bus', r => money(r.data?.bus), 'num'],
+      ['Total', r => money(r.amount), 'num'],
+      ['Detail', r => (r.data?.lines || []).filter(l => l.count > 0).map(l => `${l.label} ${l.count}`).join(', ')]
+    ],
+    medicine: [
+      ['Date', r => r.rec_date], ['Area', r => r.area], ['Item', r => r.data?.name],
+      ['Qty', r => fmtNum(r.qty), 'num'], ['Unit', r => r.data?.unit]
+    ],
+    expense: [
+      ['Date', r => r.rec_date], ['Area', r => r.area], ['Head', r => r.data?.head],
+      ['Amount', r => money(r.amount), 'num'], ['Remark', r => r.data?.remark]
+    ],
+    production: [
+      ['Lot', r => r.data?.lot], ['Area', r => r.area], ['Start', r => r.rec_date],
+      ['Closes', r => addDays(r.rec_date, lotDays())], ['Kg', r => fmtNum(r.qty), 'num']
+    ]
+  };
+
+  function entriesTable(kind, recs) {
+    if (!recs.length) return '<p class="empty">Nothing in this range yet.</p>';
+    const cols = [...COLS[kind], ...fields(kind).map(f => [f.label, r => r.data?.custom?.[f.meta?.key] ?? '']) ];
+    return `<div class="tbl-wrap"><table>
+      <thead><tr>${cols.map(c => `<th class="${c[2] || ''}">${esc(c[0])}</th>`).join('')}<th></th></tr></thead>
+      <tbody>${recs.map(r => `<tr>${cols.map(c => `<td class="${c[2] || ''}">${esc(c[1](r))}</td>`).join('')}
+        <td class="actions">
+          <button class="icon-btn" type="button" title="Edit" data-edit="${r.id}">✎</button>
+          <button class="icon-btn danger" type="button" title="Delete" data-del-rec="${r.id}">✕</button>
+        </td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  function entrySummary(kind, recs) {
+    if (kind === 'labour') return `<p class="muted">Person-days <b>${sum(recs, r => r.data?.persons)}</b> · Total <b>${money(sum(recs, r => r.amount))}</b></p>`;
+    if (kind === 'expense') return `<p class="muted">Total <b>${money(sum(recs, r => r.amount))}</b></p>`;
+    if (kind === 'production') return `<p class="muted">Total <b>${fmtNum(sum(recs, r => r.qty))} kg</b> across ${new Set(recs.map(r => r.data?.lot)).size} lots</p>`;
+    return `<p class="muted">${recs.length} entries</p>`;
+  }
+
+  function bindLiveTotals() {
+    const form = $('#entryForm');
+    const update = () => {
+      let persons = 0, wages = 0;
+      form.querySelectorAll('input[name^="cnt_"]').forEach(inp => {
+        const c = N(inp.value);
+        persons += c;
+        wages += c * N(inp.dataset.rate);
+      });
+      const bus = persons * busFare();
+      $('#liveTotals').innerHTML = `Persons <b>${persons}</b> · Wages <b>${money(wages)}</b> · Bus <b>${money(bus)}</b>
+        <span class="grand">Total ${money(wages + bus)}</span>`;
+    };
+    form.addEventListener('input', update);
+    update();
+  }
+
+  function bindLotEnd() {
+    const form = $('#entryForm');
+    const hint = $('#lotEnd');
+    const dateIn = form.querySelector('[name="rec_date"]');
+    const update = () => {
+      hint.textContent = dateIn.value ? `This lot closes after ${lotDays()} days, on ${addDays(dateIn.value, lotDays())}.` : '';
+    };
+    form.addEventListener('input', update);
+    update();
+  }
+
+  async function renderEntry(kind) {
+    const r = ranges[kind] || (ranges[kind] = { from: monthStart(), to: todayStr() });
+    const recs = await Api.call('records_list', { kind, from: r.from, to: r.to });
+    recMap = Object.fromEntries(recs.map(x => [x.id, x]));
+    const rec = editing && editing.kind === kind ? editing : null;
+
+    view().innerHTML = `
+      <section class="glass page-head fade-up" style="--i:0">
+        <div>
+          <p class="eyebrow">Daily entry</p>
+          <h1>${KIND_TEXT[kind].title}</h1>
+          <p>${KIND_TEXT[kind].sub}</p>
+        </div>
+        ${rangeBar(kind)}
+      </section>
+      <div class="grid-2">
+        <form class="glass card fade-up" id="entryForm" data-kind="${kind}" style="--i:1">
+          <div class="section-title">
+            <h2>${rec ? 'Edit entry' : 'New entry'}</h2>
+            ${rec ? '<button type="button" class="btn small ghost" data-reset>Cancel edit</button>' : ''}
+          </div>
+          <div class="stack">${formFields(kind, rec)}</div>
+          <div class="form-actions"><button class="btn primary" type="submit">${rec ? 'Update entry' : 'Save entry'}</button></div>
+        </form>
+        <section class="glass card fade-up" style="--i:2">
+          <div class="section-title"><h2>Entries in range</h2><span class="muted">${recs.length} rows</span></div>
+          ${entrySummary(kind, recs)}
+          ${entriesTable(kind, recs)}
+        </section>
+      </div>`;
+
+    if (kind === 'labour') bindLiveTotals();
+    if (kind === 'production') bindLotEnd();
+  }
+
+  async function saveEntry(form) {
+    const kind = form.dataset.kind;
+    const fd = new FormData(form);
+    const g = k => String(fd.get(k) ?? '').trim();
+
+    const custom = {};
+    fields(kind).forEach(f => { custom[f.meta.key] = g('cf_' + f.meta.key); });
+
+    const rec = { kind, rec_date: g('rec_date'), area: null, qty: null, amount: null, data: { custom } };
+
+    if (kind === 'labour') {
+      const lines = cfg('labour').map(c => {
+        const count = N(g('cnt_' + c.id));
+        return { id: c.id, label: c.label, count, rate: N(c.value), amount: count * N(c.value) };
+      });
+      if (!lines.length) return toast('Add labour categories in Settings first', 'error');
+      const persons = sum(lines, l => l.count);
+      const wages = sum(lines, l => l.amount);
+      const bus = persons * busFare();
+      rec.qty = persons;
+      rec.amount = wages + bus;
+      Object.assign(rec.data, { lines, persons, wages, bus, bus_rate: busFare() });
+    }
+    if (kind === 'medicine') {
+      rec.area = g('area');
+      rec.qty = N(g('qty'));
+      Object.assign(rec.data, { name: g('name'), unit: g('unit') });
+    }
+    if (kind === 'expense') {
+      rec.area = g('area');
+      rec.amount = N(g('amount'));
+      Object.assign(rec.data, { head: g('head'), remark: g('remark') });
+    }
+    if (kind === 'production') {
+      rec.area = g('area');
+      rec.qty = N(g('qty'));
+      rec.data.lot = g('lot');
+    }
+    if (editing) rec.id = editing.id;
+
+    try {
+      await Api.call('records_save', rec);
+      editing = null;
+      toast('Saved');
+      route();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  function editRecord(id) {
+    const rec = recMap[id];
+    if (!rec) return;
+    editing = rec;
+    route();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function deleteRecord(id) {
+    if (!confirm('Delete this entry? This is recorded in the log.')) return;
+    try {
+      await Api.call('records_delete', { id: Number(id) });
+      if (editing && String(editing.id) === String(id)) editing = null;
+      toast('Deleted');
+      route();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  /* =========================================================
+     dashboard
+     ========================================================= */
+  function kpi(label, value, sub, i) {
+    return `<div class="glass kpi fade-up" style="--i:${i}">
+      <div class="label">${label}</div><div class="value">${value}</div>
+      <div class="sub">${sub}</div><div class="bar"></div></div>`;
+  }
+
+  async function renderDashboard() {
+    const r = ranges.dashboard || (ranges.dashboard = { from: monthStart(), to: todayStr() });
+    view().innerHTML = `
+      <section class="glass page-head fade-up" style="--i:0">
+        <div>
+          <p class="eyebrow">Overview</p>
+          <h1>Plantation dashboard</h1>
+          <p>Labour cost, medicine, expenses and production for the selected period.</p>
+        </div>
+        ${rangeBar('dashboard')}
+      </section>
+      <div class="grid-kpi" id="kpis"></div>
+      <div class="grid-charts">
+        <section class="glass card fade-up" style="--i:2"><h2>Labour cost by day</h2><div class="chart-box"><canvas id="cDaily"></canvas></div></section>
+        <section class="glass card fade-up" style="--i:3"><h2>Labour cost by category</h2><div class="chart-box"><canvas id="cCat"></canvas></div></section>
+        <section class="glass card fade-up" style="--i:4"><h2>Production: areas on x-axis, lots stacked</h2><div class="chart-box"><canvas id="cProd"></canvas></div></section>
+        <section class="glass card fade-up" style="--i:5"><h2>Medicine used by area</h2><div class="chart-box"><canvas id="cMed"></canvas></div></section>
+        <section class="glass card fade-up" style="--i:6"><h2>Expenses by head</h2><div class="chart-box"><canvas id="cExp"></canvas></div></section>
+      </div>
+      <section class="glass card fade-up" style="--i:7; margin-top:1rem">
+        <h2>Area summary</h2>
+        <div id="areaTbl"></div>
+      </section>`;
+
+    const [labour, medicine, expense, production] = await Promise.all(
+      ['labour', 'medicine', 'expense', 'production'].map(k => Api.call('records_list', { kind: k, from: r.from, to: r.to }))
+    );
+
+    // KPIs
+    const labourCost = sum(labour, x => x.amount);
+    const persons = sum(labour, x => x.data?.persons);
+    const bus = sum(labour, x => x.data?.bus);
+    const expTotal = sum(expense, x => x.amount);
+    const kg = sum(production, x => x.qty);
+    const lots = new Set(production.map(x => x.data?.lot)).size;
+    const perKg = kg ? (labourCost + expTotal) / kg : 0;
+    $('#kpis').innerHTML = [
+      kpi('Labour cost', money(labourCost), `Bus fare ${money(bus)}`, 0),
+      kpi('Person-days', fmtNum(persons), `${labour.length} labour entries`, 1),
+      kpi('Other expenses', money(expTotal), `${expense.length} entries`, 2),
+      kpi('Production', `${fmtNum(kg)} kg`, `${lots} lots`, 3),
+      kpi('Cost per kg', perKg ? money(perKg) : '—', 'labour + expenses ÷ kg', 4),
+      kpi('Medicine entries', String(medicine.length), 'quantities in charts', 5)
+    ].join('');
+
+    // daily labour
+    const days = [...new Set(labour.map(x => x.rec_date))].sort();
+    drawChart('cDaily', {
+      type: 'bar',
+      data: {
+        labels: days,
+        datasets: [
+          { label: 'Total ₹', data: days.map(d => sum(labour.filter(x => x.rec_date === d), x => x.amount)), backgroundColor: 'rgba(185,211,127,.75)', borderRadius: 6, yAxisID: 'y' },
+          { label: 'Persons', type: 'line', data: days.map(d => sum(labour.filter(x => x.rec_date === d), x => x.data?.persons)), borderColor: '#e7b75a', backgroundColor: '#e7b75a', tension: .35, yAxisID: 'y1' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.08)' } },
+          y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+
+    // category doughnut
+    const cat = {};
+    labour.forEach(x => (x.data?.lines || []).forEach(l => { cat[l.label] = (cat[l.label] || 0) + N(l.amount); }));
+    drawChart('cCat', {
+      type: 'doughnut',
+      data: { labels: Object.keys(cat), datasets: [{ data: Object.values(cat), backgroundColor: PALETTE, borderColor: 'rgba(13,36,21,.4)' }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'right' } } }
+    });
+
+    // production: x = area, one stacked column per lot
+    const pAreas = [...new Set(production.map(x => x.area || '—'))].sort();
+    const lotNames = [...new Set(production.map(x => x.data?.lot || '—'))];
+    drawChart('cProd', {
+      type: 'bar',
+      data: {
+        labels: pAreas,
+        datasets: lotNames.map((lot, i) => ({
+          label: `Lot ${lot}`,
+          backgroundColor: PALETTE[i % PALETTE.length],
+          data: pAreas.map(a => sum(production.filter(x => (x.data?.lot || '—') === lot && (x.area || '—') === a), x => x.qty))
+        }))
+      },
+      options: stackedOpts('kg')
+    });
+
+    // medicine: x = area, one stacked column per item (unit kept separate)
+    const mAreas = [...new Set(medicine.map(x => x.area || '—'))].sort();
+    const itemKey = x => `${x.data?.name || '—'} (${x.data?.unit || '—'})`;
+    const items = [...new Set(medicine.map(itemKey))];
+    drawChart('cMed', {
+      type: 'bar',
+      data: {
+        labels: mAreas,
+        datasets: items.map((it, i) => ({
+          label: it,
+          backgroundColor: PALETTE[(i + 3) % PALETTE.length],
+          data: mAreas.map(a => sum(medicine.filter(x => itemKey(x) === it && (x.area || '—') === a), x => x.qty))
+        }))
+      },
+      options: stackedOpts('quantity')
+    });
+
+    // expenses by head
+    const heads = [...new Set(expense.map(x => x.data?.head || '—'))];
+    drawChart('cExp', {
+      type: 'bar',
+      data: {
+        labels: heads,
+        datasets: [{
+          label: '₹',
+          data: heads.map(h => sum(expense.filter(x => (x.data?.head || '—') === h), x => x.amount)),
+          backgroundColor: heads.map((_, i) => PALETTE[i % PALETTE.length]),
+          borderRadius: 8
+        }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    // area table
+    const allAreas = [...new Set([...production, ...medicine, ...expense].map(x => x.area || '—'))].sort();
+    $('#areaTbl').innerHTML = allAreas.length ? `<div class="tbl-wrap"><table>
+      <thead><tr><th>Area</th><th class="num">Production (kg)</th><th class="num">Lots</th><th class="num">Medicine entries</th><th class="num">Expenses</th></tr></thead>
+      <tbody>${allAreas.map(a => {
+        const p = production.filter(x => (x.area || '—') === a);
+        return `<tr><td>${esc(a)}</td>
+          <td class="num">${fmtNum(sum(p, x => x.qty))}</td>
+          <td class="num">${new Set(p.map(x => x.data?.lot)).size}</td>
+          <td class="num">${medicine.filter(x => (x.area || '—') === a).length}</td>
+          <td class="num">${money(sum(expense.filter(x => (x.area || '—') === a), x => x.amount))}</td></tr>`;
+      }).join('')}</tbody></table></div>` : '<p class="empty">No data in this range.</p>';
+  }
+
+  function stackedOpts(unit) {
+    return {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(255,255,255,.08)' }, title: { display: true, text: unit } }
+      },
+      plugins: { legend: { position: 'bottom' } }
+    };
+  }
+
+  /* =========================================================
+     settings
+     ========================================================= */
+  const GROUPS = [
+    { scope: 'labour', title: 'Labour categories & daily rate', type: 'value', valueLabel: 'Rate ₹ / person / day', add: 'Add category' },
+    { scope: 'area', title: 'Areas', hint: 'Used by medicine, expenses and production.', type: 'label', add: 'Add area' },
+    { scope: 'medicine_unit', title: 'Medicine units', type: 'label', add: 'Add unit' },
+    { scope: 'expense_head', title: 'Expense heads', type: 'label', add: 'Add head' },
+    { scope: 'config', title: 'Other values', hint: 'Bus fare per person and lot length are used in the calculations.', type: 'value', valueLabel: 'Value', add: 'Add value' },
+    { scope: 'field:labour', title: 'Extra columns · Labour', hint: 'Extra fields that appear on the Labour entry form and table.', type: 'field', add: 'Add column' },
+    { scope: 'field:medicine', title: 'Extra columns · Medicine', type: 'field', add: 'Add column' },
+    { scope: 'field:expense', title: 'Extra columns · Expenses', type: 'field', add: 'Add column' },
+    { scope: 'field:production', title: 'Extra columns · Production', type: 'field', add: 'Add column' }
+  ];
+
+  function rowForm(g, s) {
+    const isAdd = !s;
+    const m = s?.meta || {};
+    const label = `<input name="label" required placeholder="${isAdd ? 'New name…' : ''}" value="${esc(s?.label || '')}">`;
+    let mid = '';
+    if (g.type === 'value') mid = `<input name="value" type="number" step="any" placeholder="${esc(g.valueLabel || 'Value')}" value="${s?.value ?? ''}">`;
+    if (g.type === 'field') mid = `<select name="type">${['text', 'number', 'date', 'select'].map(t => `<option ${(m.type || 'text') === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <input name="options" placeholder="options, comma separated (for select)" value="${esc((m.options || []).join(', '))}">`;
+    const chk = isAdd ? '' : `<label class="chk"><input type="checkbox" name="active" ${s.active ? 'checked' : ''}> on</label>`;
+    const btns = isAdd
+      ? `<button class="btn small" type="submit">+ ${esc(g.add)}</button>`
+      : `<button class="icon-btn" type="submit" title="Save">💾</button>
+         <button class="icon-btn danger" type="button" title="Remove" data-del-set="${s.id}">✕</button>`;
+    return `<form class="${isAdd ? 'addrow' : 'srow'} ${g.type}-row" data-setting="1" data-scope="${g.scope}" data-id="${isAdd ? '' : s.id}">
+      ${label}${mid}${chk}${btns}</form>`;
+  }
+
+  function groupCard(g, i) {
+    const items = settings.filter(s => s.scope === g.scope).sort(byOrder);
+    return `<section class="glass card fade-up" style="--i:${i}">
+      <h2>${esc(g.title)}</h2>
+      ${g.hint ? `<p class="hint">${esc(g.hint)}</p>` : ''}
+      <div class="set-list">${items.length ? items.map(s => rowForm(g, s)).join('') : '<p class="empty">Nothing here yet.</p>'}</div>
+      ${rowForm(g, null)}
+    </section>`;
+  }
+
+  function renderSettings() {
+    view().innerHTML = `
+      <section class="glass page-head fade-up" style="--i:0">
+        <div>
+          <p class="eyebrow">Setup</p>
+          <h1>Settings</h1>
+          <p>Rates, areas, heads and extra columns. Changing a rate only affects new entries; saved entries keep the rate they were saved with.</p>
+        </div>
+      </section>
+      <div class="grid-2">${GROUPS.map((g, i) => groupCard(g, i + 1)).join('')}</div>`;
+  }
+
+  async function saveSetting(form) {
+    const g = GROUPS.find(x => x.scope === form.dataset.scope);
+    if (!g) return;
+    const fd = new FormData(form);
+    const id = form.dataset.id || null;
+    const existing = id ? settings.find(s => String(s.id) === String(id)) : null;
+    const label = String(fd.get('label') || '').trim();
+    if (!label) return toast('Enter a name', 'error');
+
+    const payload = {
+      id: id ? Number(id) : null,
+      scope: g.scope,
+      label,
+      value: null,
+      unit: null,
+      meta: existing?.meta ?? (g.scope === 'config' ? { key: slug(label) } : {}),
+      sort_order: existing?.sort_order ?? settings.filter(s => s.scope === g.scope).length + 1,
+      active: id ? fd.get('active') === 'on' : true
+    };
+    if (g.type === 'value') payload.value = fd.get('value') || null;
+    if (g.type === 'field') {
+      payload.meta = {
+        key: existing?.meta?.key || slug(label),
+        type: fd.get('type') || 'text',
+        options: String(fd.get('options') || '').split(',').map(x => x.trim()).filter(Boolean)
+      };
+    }
+
+    try {
+      await Api.call('settings_save', payload);
+      toast('Saved');
+      route();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  async function deleteSetting(id) {
+    if (!confirm('Remove this item? Saved entries keep their own values.')) return;
+    try {
+      await Api.call('settings_delete', { id: Number(id) });
+      toast('Removed');
+      route();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  /* =========================================================
+     log
+     ========================================================= */
+  async function renderLogs() {
+    const logs = await Api.call('logs_list', { limit: 300 });
+    view().innerHTML = `
+      <section class="glass page-head fade-up" style="--i:0">
+        <div>
+          <p class="eyebrow">Audit</p>
+          <h1>Activity log</h1>
+          <p>Every save and delete, with who did it and when. Latest 300 entries.</p>
+        </div>
+        <div class="range-bar"><label>Filter <input id="logFilter" placeholder="type to filter…"></label></div>
+      </section>
+      <section class="glass card fade-up" style="--i:1"><div id="logWrap"></div></section>`;
+
+    const draw = q => {
+      const rows = logs.filter(l => !q || JSON.stringify(l).toLowerCase().includes(q));
+      $('#logWrap').innerHTML = rows.length ? `<div class="tbl-wrap"><table>
+        <thead><tr><th>When</th><th>User</th><th>Action</th><th>Section</th><th>Summary</th><th>Detail</th></tr></thead>
+        <tbody>${rows.map(l => `<tr>
+          <td>${esc(fmtTime(l.at))}</td>
+          <td>${esc(l.user_name)}</td>
+          <td><span class="badge ${esc(l.action)}">${esc(l.action)}</span></td>
+          <td>${esc(l.scope || '')}</td>
+          <td>${esc(l.summary || '')}</td>
+          <td>${l.detail && Object.keys(l.detail).length
+            ? `<details><summary>view</summary><pre class="detail">${esc(JSON.stringify(l.detail, null, 2))}</pre></details>` : ''}</td>
+        </tr>`).join('')}</tbody></table></div>` : '<p class="empty">No activity yet.</p>';
+    };
+    draw('');
+    $('#logFilter').addEventListener('input', e => draw(e.target.value.toLowerCase()));
+  }
+
+  /* =========================================================
+     events & start
+     ========================================================= */
+  function bindEvents() {
+    view().addEventListener('submit', e => {
+      const f = e.target;
+      if (f.id === 'entryForm') { e.preventDefault(); saveEntry(f); }
+      else if (f.matches('form[data-setting]')) { e.preventDefault(); saveSetting(f); }
+    });
+    view().addEventListener('click', e => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      if (t.dataset.edit) editRecord(t.dataset.edit);
+      else if (t.dataset.delRec) deleteRecord(t.dataset.delRec);
+      else if (t.dataset.delSet) deleteSetting(t.dataset.delSet);
+      else if (t.hasAttribute('data-reset')) { editing = null; route(); }
+    });
+    view().addEventListener('change', e => {
+      const key = e.target.dataset.range;
+      if (key && ranges[key]) { ranges[key][e.target.dataset.side] = e.target.value; route(); }
+    });
+  }
+
+  function init() {
+    const s = Api.session();
+    if (!s) { location.replace('index.html'); return; }
+    $('#userChip').textContent = s.name || s.username;
+    setupChartDefaults();
+    bindEvents();
+    $('#logoutBtn').addEventListener('click', async () => {
+      try { await Api.rpc('app_logout', { p_token: s.token }); } catch (e) { /* ignore */ }
+      Api.clear();
+      location.replace('index.html');
+    });
+    window.addEventListener('hashchange', route);
+    route();
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>
