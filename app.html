@@ -284,7 +284,7 @@ details summary{cursor:pointer;color:var(--lime);font-weight:500}
    The video covers the window (object-fit: cover), so there are no black bars.
    The poster image is the fallback: it shows while the video loads, if autoplay is blocked,
    or when the video is switched off for reduced motion or data saving. */
-.bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#050a08 url("assets/cardamom-bg-poster.jpg") center/cover no-repeat}
+.bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#050a08 url("cardamom-bg-poster.jpg") center/cover no-repeat}
 .bg-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
 .bg-video::after{content:"";position:absolute;left:0;right:0;bottom:0;height:28%;background:linear-gradient(180deg,rgba(4,8,6,0),rgba(4,8,6,.6));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 60%);mask-image:linear-gradient(180deg,transparent,#000 60%)}
 @media (prefers-reduced-motion: reduce){.bg-video video{display:none}}
@@ -308,8 +308,8 @@ body.dash .photo{display:none}
 </head>
 <body class="dash">
   <div class="bg-video" aria-hidden="true">
-    <video muted autoplay loop playsinline preload="auto" poster="assets/cardamom-bg-poster.jpg" disablepictureinpicture>
-      <source src="assets/cardamom-bg.mp4" type="video/mp4">
+    <video muted autoplay loop playsinline preload="auto" poster="cardamom-bg-poster.jpg" disablepictureinpicture>
+      <source src="cardamom-bg.mp4" type="video/mp4">
     </video>
   </div>
 
