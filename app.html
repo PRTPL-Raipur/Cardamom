@@ -279,9 +279,39 @@ details summary{cursor:pointer;color:var(--lime);font-weight:500}
   .kv{font-size:24px}
 }
 
+
+/* ---------- video background: fills the whole window behind everything ----------
+   The video covers the window (object-fit: cover), so there are no black bars.
+   The poster image is the fallback: it shows while the video loads, if autoplay is blocked,
+   or when the video is switched off for reduced motion or data saving. */
+.bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#050a08 url("assets/cardamom-bg-poster.jpg") center/cover no-repeat}
+.bg-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.bg-video::after{content:"";position:absolute;left:0;right:0;bottom:0;height:28%;background:linear-gradient(180deg,rgba(4,8,6,0),rgba(4,8,6,.6));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 60%);mask-image:linear-gradient(180deg,transparent,#000 60%)}
+@media (prefers-reduced-motion: reduce){.bg-video video{display:none}}
+
+/* ---------- app: video behind every page ----------
+   The dashboard's map photo is hidden so the video shows through; its pins and field outlines
+   are kept but no longer sit on the photo they were placed on. Other pages drop the photo
+   background and show the video instead. */
+body.dash::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(4,8,6,.3),rgba(4,8,6,.6))}
+body.page::before{background:linear-gradient(180deg,rgba(4,8,6,.25),rgba(4,8,6,.72))}
+body.dash #board{background:none}
+body.dash .photo{display:none}
+
+/* ---------- area buttons between the dashboard panels ---------- */
+.area-dock{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;z-index:4;max-width:90%}
+.area-btn{--c:rgba(198,247,106,.6);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;background:rgba(8,14,11,.6);border:1.5px solid var(--c);color:var(--ink);font:700 12px/1 Inter,system-ui,-apple-system,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .2s,background .2s,color .2s,box-shadow .2s}
+.area-btn:hover{transform:scale(1.1)}
+.area-btn.active{background:var(--c);color:#0b140e;box-shadow:0 0 0 3px rgba(8,14,11,.5),0 0 20px var(--c)}
+.area-btn:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 </style>
 </head>
 <body class="dash">
+  <div class="bg-video" aria-hidden="true">
+    <video muted autoplay loop playsinline preload="auto" poster="assets/cardamom-bg-poster.jpg" disablepictureinpicture>
+      <source src="assets/cardamom-bg.mp4" type="video/mp4">
+    </video>
+  </div>
 
 <main class="board" id="board">
 
@@ -983,39 +1013,30 @@ window.APP_CONFIG = {
   }
 
   function buildMap() {
-    const pins = DASH.pins;
-    pins.forEach(place);
+    // Area buttons between the dashboard panels: one button per area in Settings (1, 2, 3 ...).
+    // Each button picks its area the way the old map pins did. The map photo, pins and outlines are gone.
     const z = $('zones');
-    z.setAttribute('viewBox', `0 0 ${BOARD.w} ${BOARD.h}`);
-    z.innerHTML = pins.map(p =>
-      `<ellipse class="zone" data-label="${esc(p.label)}" cx="${(p.x / 100 * BOARD.w).toFixed(1)}" cy="${(p.y / 100 * BOARD.h).toFixed(1)}" rx="118" ry="58"/>`).join('');
-
+    if (z) z.innerHTML = '';
     const wrap = $('pins');
     wrap.innerHTML = '';
-    pins.forEach((p, i) => {
+    const dock = document.createElement('div');
+    dock.className = 'area-dock';
+    dock.setAttribute('role', 'group');
+    dock.setAttribute('aria-label', 'Areas');
+    DASH.pins.forEach((p, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'pin';
+      b.className = 'area-btn';
       b.dataset.label = p.label;
-      b.style.left = p.x + '%';
-      b.style.top = p.y + '%';
       b.style.setProperty('--c', STATUS[p.status].c);
-      b.style.animationDelay = (.3 + i * .07).toFixed(2) + 's';
+      b.title = `${p.label} · ${p.status}`;
       b.setAttribute('aria-label', `${p.label}: ${p.status}`);
-      b.innerHTML = `<span class="chip"><b>${esc(p.label)}</b></span><span class="mkw"><span class="mk"><span class="pin-num">${i + 1}</span></span></span>`;
-      b.addEventListener('mouseenter', () => hover(p.label));
-      b.addEventListener('mouseleave', () => hover(null));
-      b.addEventListener('focus', () => hover(p.label));
-      b.addEventListener('blur', () => hover(null));
+      b.textContent = String(i + 1);
       b.addEventListener('click', () => toggleSel(p.label));
-      wrap.appendChild(b);
+      dock.appendChild(b);
     });
-    const pop = document.createElement('div');
-    pop.className = 'pop';
-    pop.id = 'pop';
-    wrap.appendChild(pop);
+    wrap.appendChild(dock);
     paint();
-    showPop();
   }
 
   // callout for the hovered area, or the picked one, or the first pin
@@ -1050,11 +1071,7 @@ window.APP_CONFIG = {
   }
 
   function paint() {
-    document.querySelectorAll('.zone').forEach(z => {
-      z.classList.toggle('on', z.dataset.label === sel);
-      z.classList.toggle('hot', z.dataset.label === hov);
-    });
-    document.querySelectorAll('.pin').forEach(p => p.classList.toggle('active', p.dataset.label === sel));
+    document.querySelectorAll('.area-btn').forEach(b => b.classList.toggle('active', b.dataset.label === sel));
     document.querySelectorAll('#legend li[data-label]').forEach(li => li.classList.toggle('on', li.dataset.label === sel));
   }
 
@@ -1458,6 +1475,18 @@ window.APP_CONFIG = {
   }
 
   init();
+})();
+</script>
+<script>
+// Background video: keep the still poster if the visitor asks for less motion or data saving,
+// or if the browser blocks autoplay.
+(() => {
+  const v = document.querySelector('.bg-video video');
+  if (!v) return;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || (navigator.connection && navigator.connection.saveData)) { v.hidden = true; return; }
+  const p = v.play();
+  if (p && p.catch) p.catch(() => {});
 })();
 </script>
 </body>
