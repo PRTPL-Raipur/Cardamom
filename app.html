@@ -299,7 +299,10 @@ body.dash #board{background:none}
 body.dash .photo{display:none}
 
 /* ---------- area buttons between the dashboard panels ---------- */
-.area-dock{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;z-index:4;max-width:90%}
+.area-dock{position:absolute;left:68%;right:calc(21.5% + 16px);bottom:16px;height:34%;display:flex;flex-direction:column;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px;z-index:4}
+@media (max-width:980px){
+  body.dash .area-dock{left:0;right:0;top:0;bottom:0;height:auto;flex-direction:row;align-items:center;padding:0 12px}
+}
 .area-btn{--c:rgba(198,247,106,.6);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;background:rgba(8,14,11,.6);border:1.5px solid var(--c);color:var(--ink);font:700 12px/1 Inter,system-ui,-apple-system,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .2s,background .2s,color .2s,box-shadow .2s}
 .area-btn:hover{transform:scale(1.1)}
 .area-btn.active{background:var(--c);color:#0b140e;box-shadow:0 0 0 3px rgba(8,14,11,.5),0 0 20px var(--c)}
@@ -1474,6 +1477,197 @@ window.APP_CONFIG = {
     bindEvents();
     route();
   }
+
+/* ===== Dry cardamom + Machine charges: paste just above the final init(); ===== */
+  const MACHINES = ['Hitachi'];
+  const ALL_FROM = '2000-01-01', ALL_TO = '2999-12-31';
+  const rawCall = Api.call.bind(Api);
+
+  // Dry batches are stored as production rows and machine charges as expense rows,
+  // so hide them where they would be double counted or wrongly edited.
+  Api.call = async (action, p = {}) => {
+    const res = await rawCall(action, p);
+    if (action !== 'records_list') return res;
+    if (p.kind === 'production') return res.filter(r => r.data?.stage !== 'dry');
+    if (p.kind === 'expense' && pageName() === 'expense') return res.filter(r => !r.data?.machine);
+    return res;
+  };
+
+  const percent = (dry, fresh) => fresh ? (dry / fresh * 100).toFixed(1) + '%' : '—';
+  const optionList = list => list.map(o => `<option>${esc(o)}</option>`).join('');
+  const delBtn = id => `<button class="ibtn small danger" type="button" title="Delete" data-del-rec="${id}">✕</button>`;
+  const pageHead = (title, sub, extra = '') => `<section class="glass page-head"><div><h1>${title}</h1><p>${sub}</p></div>${extra}</section>`;
+  const simpleTable = (heads, rows) => rows.length
+    ? `<div class="tbl-wrap"><table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+       <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    : '<p class="empty">Nothing here yet.</p>';
+
+  async function saveExtra(rec) {
+    try { await Api.call('records_save', rec); toast('Saved'); route(); }
+    catch (e) { toast(e.message, 'error'); }
+  }
+
+  /* ---------- dry cardamom ---------- */
+  async function renderDry() {
+    const all = await rawCall('records_list', { kind: 'production', from: ALL_FROM, to: ALL_TO });
+    const dry = all.filter(r => r.data?.stage === 'dry');
+    const used = new Set(dry.flatMap(r => r.data.sources.map(s => String(s.id))));
+    const open = all.filter(r => r.data?.stage !== 'dry' && !used.has(String(r.id)))
+      .sort((a, b) => a.rec_date.localeCompare(b.rec_date));
+    const lots = [...new Set(open.map(r => r.data?.lot))].reverse();
+
+    // a mixed-area batch shares its dry weight in proportion to fresh weight
+    const totals = {};
+    dry.forEach(r => r.data.sources.forEach(s => {
+      const t = totals[r.data.lot + '|' + s.area] ||= { lot: r.data.lot, area: s.area, fresh: 0, dry: 0 };
+      t.fresh += N(s.kg);
+      t.dry += N(r.qty) * N(s.kg) / N(r.data.fresh);
+    }));
+
+    view().innerHTML = `
+      ${pageHead('Dry cardamom', 'Tick the picking dates dried together, then enter the dry weight.')}
+      <div class="grid-2">
+        <form class="glass card stack" id="dryForm">
+          <label><span>Lot</span><select name="lot">${optionList(lots)}<option value="__add_new_lot__">＋ Add new lot…</option></select></label>
+          <label><span>Area</span><select name="area">${optionList(['All areas', ...new Set(open.map(r => r.area))])}</select></label>
+          <div id="picks" style="display:grid;gap:8px;max-height:240px;overflow:auto"></div>
+          <label><span>Drying date</span><input type="date" name="date" required value="${todayStr()}"></label>
+          <label><span>Dry cardamom (kg)</span><input type="number" name="dry" step="0.01" min="0.01" required></label>
+          <div class="total-box" id="dryTotal"></div>
+          <button class="btn primary" type="submit">Save dry entry</button>
+        </form>
+        <section class="glass card stack">
+          <h2>Dried batches</h2>
+          ${simpleTable(['Lot', 'Picked', 'Area', 'Fresh kg', 'Dry kg', '%', ''], dry.map(r => [
+            esc(r.data.lot), [...new Set(r.data.sources.map(s => fmtDay(s.date)))].join(', '), esc(r.area),
+            fmtNum(r.data.fresh), fmtNum(r.qty), percent(r.qty, r.data.fresh), delBtn(r.id)]))}
+          <h2>Lot and area totals</h2>
+          ${simpleTable(['Lot', 'Area', 'Fresh kg', 'Dry kg', '%'], Object.values(totals).map(t =>
+            [esc(t.lot), esc(t.area), fmtNum(t.fresh), fmtNum(t.dry), percent(t.dry, t.fresh)]))}
+        </section>
+      </div>`;
+
+    const f = $('dryForm');
+    const el = f.elements;
+    const chosen = () => [...f.querySelectorAll('[name="pick"]:checked')].map(c => open.find(r => String(r.id) === c.value));
+    const update = () => {
+      const fresh = sum(chosen(), r => r.qty);
+      $('dryTotal').innerHTML = `Fresh <b>${fmtNum(fresh)} kg</b> <span class="grand">Dry ${percent(N(el.dry.value), fresh)}</span>`;
+    };
+    const listPicks = () => {
+      const rows = open.filter(r => String(r.data?.lot) === el.lot.value && (el.area.value === 'All areas' || r.area === el.area.value));
+      $('picks').innerHTML = rows.map(r =>
+        `<label class="check"><input type="checkbox" name="pick" value="${r.id}"> ${fmtDay(r.rec_date)} · ${esc(r.area)} · ${fmtNum(r.qty)} kg</label>`).join('')
+        || '<p class="empty">No undried pickings. Add them under Production first.</p>';
+      update();
+    };
+    el.lot.addEventListener('change', () => {
+      if (el.lot.value === '__add_new_lot__') {
+        const name = prompt('Enter the new lot name or number (for example, Lot 3):');
+        if (name && name.trim()) {
+          const lot = name.trim();
+          let option = [...el.lot.options].find(o => o.value === lot);
+          if (!option) {
+            option = document.createElement('option');
+            option.value = lot;
+            option.textContent = lot;
+            el.lot.insertBefore(option, el.lot.querySelector('option[value="__add_new_lot__"]'));
+          }
+          el.lot.value = lot;
+          toast('Lot added. Add its picking entries under Production to show dates here.');
+        } else {
+          el.lot.value = lots[0] || '';
+        }
+      }
+      listPicks();
+    });
+    el.area.addEventListener('change', listPicks);
+    f.addEventListener('input', update);
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const rows = chosen();
+      if (!rows.length) return toast('Tick at least one picking date', 'error');
+      const fresh = sum(rows, r => r.qty), kg = N(el.dry.value);
+      if (kg > fresh) return toast('Dry weight is more than fresh weight', 'error');
+      await saveExtra({
+        kind: 'production', rec_date: el.date.value, area: [...new Set(rows.map(r => r.area))].join(' + '), qty: kg, amount: null,
+        data: { custom: {}, stage: 'dry', lot: el.lot.value, fresh, sources: rows.map(r => ({ id: r.id, date: r.rec_date, area: r.area, kg: N(r.qty) })) }
+      });
+    });
+    listPicks();
+  }
+
+  /* ---------- machine charges ---------- */
+  async function renderMachine() {
+    const range = ranges.machine || (ranges.machine = { from: monthStart(), to: todayStr() });
+    const every = (await rawCall('records_list', { kind: 'expense', from: ALL_FROM, to: ALL_TO }))
+      .filter(x => x.data?.machine)
+      .sort((a, b) => a.rec_date.localeCompare(b.rec_date) || String(a.data.end ?? '').localeCompare(String(b.data.end ?? '')));
+    const rows = every.filter(x => x.rec_date >= range.from && x.rec_date <= range.to);
+    const last = every.at(-1)?.data || {};
+
+    view().innerHTML = `
+      ${pageHead('Machine charges', 'Enter the machine start and end time. Overnight usage is calculated automatically.', rangeBar('machine'))}
+      <div class="grid-2">
+        <form class="glass card stack" id="machineForm">
+          <label><span>Machine</span><select name="machine">${optionList(MACHINES)}</select></label>
+          <label><span>Date</span><input type="date" name="date" required value="${todayStr()}"></label>
+          <label><span>Area</span><select name="area">${optionList([...cfg('area').map(a => a.label), AREA_OTHER])}</select></label>
+          <label><span>Start time</span><input type="time" name="start" required value="${typeof last.end === 'string' && last.end.includes(':') ? last.end : ''}"></label>
+          <label><span>End time</span><input type="time" name="end" required></label>
+          <label><span>Charge per hour ₹</span><input type="number" name="rate" step="0.01" min="0" required value="${last.rate ?? ''}"></label>
+          <div class="total-box" id="machineTotal"></div>
+          <button class="btn primary" type="submit">Save machine charge</button>
+        </form>
+        <section class="glass card">
+          <h2>Entries in range</h2>
+          <p class="muted">${fmtNum(sum(rows, x => x.data.hours))} hours · ${money(sum(rows, x => x.amount))}</p>
+          ${simpleTable(['Date', 'Machine', 'Area', 'Start', 'End', 'Hours', 'Rate', 'Amount', ''], rows.map(x =>
+            [x.rec_date, esc(x.data.machine), esc(x.area), x.data.start, x.data.end, fmtNum(x.data.hours), money(x.data.rate), money(x.amount), delBtn(x.id)]))}
+        </section>
+      </div>`;
+
+    const f = $('machineForm');
+    const v = name => f.elements[name].value;
+    const calc = () => {
+      const toMinutes = value => { const [h, m] = value.split(':').map(Number); return h * 60 + m; };
+      let minutes = v('start') && v('end') ? toMinutes(v('end')) - toMinutes(v('start')) : 0;
+      if (minutes < 0) minutes += 24 * 60;
+      const hours = Math.round((minutes / 60) * 100) / 100;
+      const amount = Math.round(hours * N(v('rate')) * 100) / 100;
+      $('machineTotal').innerHTML = `Hours <b>${fmtNum(hours)}</b> <span class="grand">Amount ${money(amount)}</span>`;
+      return { hours, amount };
+    };
+    f.addEventListener('input', calc);
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const { hours, amount } = calc();
+      if (hours <= 0) return toast('End time must be different from start time', 'error');
+      await saveExtra({
+        kind: 'expense', rec_date: v('date'), area: v('area'), qty: hours, amount,
+        data: { custom: {}, machine: v('machine'), head: v('machine'), remark: `${v('start')} to ${v('end')}`,
+          start: v('start'), end: v('end'), rate: N(v('rate')), hours }
+      });
+    });
+    calc();
+  }
+
+  /* ---------- add the pages, buttons and the daily picking date ---------- */
+  PAGE_RENDER.dry = renderDry;
+  PAGE_RENDER.machine = renderMachine;
+  ICON.sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>';
+  ICON.machine = '<path d="M3 17h11v-4H3zM8 13V8h4l2 5M14 10l5-4 2 9h-4"/><circle cx="6" cy="19" r="1.5"/><circle cx="12" cy="19" r="1.5"/>';
+  RAIL.push({ route: 'dry', icon: 'sun', title: 'Dry cardamom' }, { route: 'machine', icon: 'machine', title: 'Machine charges' });
+  $('menu').insertAdjacentHTML('afterbegin',
+    '<a href="#dry" data-route="dry" class="m-entry">Dry cardamom</a><a href="#machine" data-route="machine" class="m-entry">Machine charges</a>');
+
+  KIND_TEXT.production = { title: 'Fresh cardamom picked', sub: 'One entry for each picking day and area.' };
+  COLS.production = [['Date', r => r.rec_date], ['Lot', r => r.data?.lot], ['Area', r => r.area], ['Kg', r => fmtNum(r.qty), 'num']];
+  PAGE_RENDER.production = async () => {
+    await renderEntry('production');
+    view().querySelector('#entryForm label span').textContent = 'Picking date';
+    $('lotEnd').hidden = true;
+  };
 
   init();
 })();
