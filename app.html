@@ -191,6 +191,13 @@ body.page .view{margin:92px 16px 48px 90px;max-width:none;padding:0}
 .grid-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
 .labour-grid{grid-template-columns:320px minmax(0,1fr)}
 .multi-field{margin-bottom:4px}
+.lot-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.lot-chip{font:inherit;font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--stroke);background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer}
+.lot-chip:hover{background:rgba(198,247,106,.14)}
+.lot-chip.on{background:var(--lime);color:#0b140e;border-color:transparent;font-weight:600}
+.hform .stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 16px;align-items:end}
+.hform .stack > .hint{grid-column:1/-1;margin:0}
+.hform .form-actions{display:flex;justify-content:flex-end}
 .field-label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
 .multi summary{list-style:none;cursor:pointer;padding:10px 12px;border:1px solid rgba(198,247,106,.22);border-radius:14px;background:rgba(8,14,11,.55);font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .multi summary::-webkit-details-marker{display:none}
@@ -400,6 +407,7 @@ body.dash .photo{display:none}
       <h3>Production by area <span class="sub" id="prodSel">kg per lot</span></h3>
       <select class="sel" id="areaSel" aria-label="Choose area"></select>
     </div>
+    <div class="lot-chips" id="lotChips"></div>
     <div class="chartbox"><canvas id="prodChart"></canvas></div>
   </section>
 
@@ -546,6 +554,7 @@ window.APP_CONFIG = {
   const AREA_OTHER = 'Miscellaneous';
 
   const ICON = {
+    home: '<path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9.5h12V10"/><path d="M10 19.5v-5h4v5"/>',
     pin: '<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 1 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>',
     chart: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
     drop: '<path d="M12 3.5s6 6.3 6 11a6 6 0 0 1-12 0c0-4.7 6-11 6-11z"/>',
@@ -559,6 +568,7 @@ window.APP_CONFIG = {
 
   // left rail, top to bottom
   const RAIL = [
+    { route: 'dashboard', icon: 'home', title: 'Home' },
     { route: 'labour', icon: 'users', title: 'Labour' },
     { route: 'production', icon: 'leaf', title: 'Production' },
     { route: 'medicine', icon: 'flask', title: 'Medicine' },
@@ -592,6 +602,9 @@ window.APP_CONFIG = {
   let settings = [];
   let editing = null;                 // record being edited
   let recMap = {};                    // id -> record on the entry page
+  let prodLots = [];                  // lot names already used in production records
+  let prodPageLot = null;             // lot picked on the production page (null = all lots)
+  let lotSel = null;                  // lot picked on the dashboard (null = all lots)
   let currentPage = null;
   const ranges = {};                  // per page: { from, to }
   let charts = {};                    // Chart.js instances on the dashboard
@@ -761,7 +774,12 @@ window.APP_CONFIG = {
         + `<label><span>Remark</span><textarea name="remark" rows="2">${esc(d.remark || '')}</textarea></label>`;
     }
     if (kind === 'production') {
-      h += `<label><span>Lot number</span><input name="lot" required value="${esc(d.lot || '')}" placeholder="e.g. L-07"></label>
+      const lotNames = [...new Set([...prodLots, ...(d.lot ? [d.lot] : [])])];
+      h += `<label><span>Lot number</span><select name="lot" required>
+          <option value="">— choose —</option>
+          ${lotNames.map(n => `<option value="${esc(n)}" ${n === d.lot ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+          <option value="__add_new_lot__">＋ Add new lot…</option>
+        </select></label>
         <p class="hint" id="lotEnd"></p>`
         + areaMulti(cfg('area').map(a => a.label), d.areas || (rec?.area ? [rec.area] : []))
         + `<label><span>Production (kg)</span><input type="number" step="0.01" min="0" name="qty" required value="${rec?.qty ?? ''}"></label>`;
@@ -988,6 +1006,10 @@ window.APP_CONFIG = {
 
   // areas a production row covers: several for multi-area entries, otherwise its single area
   const areasOf = x => (x.data?.areas?.length ? x.data.areas : [x.area]);
+  // lot chips: "All lots" first, then one chip per lot; the picked one is highlighted
+  const lotChipsHtml = (lots, cur) => ['', ...lots].map(l =>
+    `<button type="button" class="lot-chip${(l || null) === cur ? ' on' : ''}" data-lot="${esc(l)}">${l ? esc(l) : 'All lots'}</button>`).join('');
+
   // kg a production row adds to one area: split equally between the areas it covers
   const shareOf = (x, area) => {
     if (!area) return N(x.qty);
@@ -1005,6 +1027,26 @@ window.APP_CONFIG = {
     });
   }
 
+  // lot dropdown: "Add new lot" asks for a name, adds it to the list and selects it
+  function bindLotPick() {
+    const sel = $('entryForm').querySelector('select[name="lot"]');
+    if (!sel) return;
+    sel.addEventListener('change', () => {
+      if (sel.value !== '__add_new_lot__') return;
+      const lot = (prompt('Enter the new lot name or number (for example, Lot 3):') || '').trim();
+      if (lot) {
+        let opt = [...sel.options].find(o => o.value === lot);
+        if (!opt) {
+          opt = new Option(lot, lot);
+          sel.insertBefore(opt, sel.querySelector('option[value="__add_new_lot__"]'));
+        }
+        sel.value = lot;
+      } else {
+        sel.value = '';
+      }
+    });
+  }
+
   function bindLotEnd() {
     const form = $('entryForm');
     const hint = $('lotEnd');
@@ -1014,6 +1056,52 @@ window.APP_CONFIG = {
     };
     form.addEventListener('input', update);
     update();
+  }
+
+  // production page: x = area, one bar per lot in each area, y = kg (dry batches are left out)
+  function drawProductionChart(recs) {
+    if (charts.prodFull) charts.prodFull.destroy();
+    const fresh = recs.filter(x => x.data?.stage !== 'dry');
+    const lots = [...new Set(fresh.map(x => x.data?.lot).filter(Boolean))].sort();
+    const areas = [...new Set(fresh.flatMap(x => areasOf(x)).filter(Boolean))].sort();
+    if (prodPageLot && !lots.includes(prodPageLot)) prodPageLot = null;
+    $('prodLotChips').innerHTML = lotChipsHtml(lots, prodPageLot);
+    $('prodLotChips').onclick = e => {
+      const b = e.target.closest('button[data-lot]');
+      if (!b) return;
+      prodPageLot = b.dataset.lot || null;
+      drawProductionChart(recs);
+    };
+    charts.prodFull = new Chart($('prodFullChart'), {
+      type: 'bar',
+      data: {
+        labels: areas,
+        datasets: lots.map((lot, i) => ({ lot, i })).filter(x => !prodPageLot || x.lot === prodPageLot).map(({ lot, i }) => {
+          const rows = fresh.filter(x => x.data?.lot === lot);
+          return {
+            label: `Lot ${lot}`,
+            data: areas.map(a => sum(rows, x => shareOf(x, a))),
+            backgroundColor: DCOL[i % DCOL.length],
+            borderRadius: 6, maxBarThickness: 48
+          };
+        })
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 600 },
+        plugins: {
+          legend: { display: true, position: 'top', labels: { boxWidth: 10, boxHeight: 10, font: { size: 11 } } },
+          tooltip: {
+            backgroundColor: 'rgba(8,14,11,.9)', borderColor: 'rgba(198,247,106,.3)', borderWidth: 1,
+            callbacks: { label: c => `${c.dataset.label}: ${fmtInt(c.parsed.y)} kg` }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, title: { display: true, text: 'Area' } },
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.05)' }, ticks: { callback: v => fmtInt(v) }, title: { display: true, text: 'kg' } }
+        }
+      }
+    });
   }
 
   async function renderEntry(kind) {
@@ -1039,6 +1127,25 @@ window.APP_CONFIG = {
           ${entriesTable(kind, recs)}
         </section>`;
 
+    const isProd = kind === 'production';
+    if (isProd) {
+      const all = await rawCall('records_list', { kind: 'production', from: ALL_FROM, to: ALL_TO });
+      prodLots = [...new Set(all.map(x => x.data?.lot).filter(Boolean))].sort();
+    }
+    const prodCard = `<section class="glass card fade-up" style="--i:2;margin-top:16px">
+          <div class="section-title"><h2>Area and lot wise production</h2><span class="muted">kg</span></div>
+          <div class="lot-chips" id="prodLotChips"></div>
+          <div class="chartbox" style="height:420px"><canvas id="prodFullChart"></canvas></div>
+        </section>`;
+    const formHtml = `<form class="glass card fade-up${isProd ? ' hform' : ''}" id="entryForm" data-kind="${kind}" style="--i:1">
+          <div class="section-title">
+            <h2>${rec ? 'Edit entry' : 'New entry'}</h2>
+            ${rec ? '<button type="button" class="btn small ghost" data-reset>Cancel edit</button>' : ''}
+          </div>
+          <div class="stack">${formFields(kind, rec)}</div>
+          <div class="form-actions"><button class="btn primary" type="submit">${rec ? 'Update entry' : 'Save entry'}</button></div>
+        </form>`;
+
     view().innerHTML = `
       <section class="glass page-head fade-up" style="--i:0">
         <div>
@@ -1048,22 +1155,15 @@ window.APP_CONFIG = {
         </div>
         ${rangeBar(kind)}
       </section>
-      <div class="grid-2${isLabour ? ' labour-grid' : ''}">
-        <form class="glass card fade-up" id="entryForm" data-kind="${kind}" style="--i:1">
-          <div class="section-title">
-            <h2>${rec ? 'Edit entry' : 'New entry'}</h2>
-            ${rec ? '<button type="button" class="btn small ghost" data-reset>Cancel edit</button>' : ''}
-          </div>
-          <div class="stack">${formFields(kind, rec)}</div>
-          <div class="form-actions"><button class="btn primary" type="submit">${rec ? 'Update entry' : 'Save entry'}</button></div>
-        </form>
-        ${isLabour ? attendanceCard : entriesCard}
-      </div>
-      ${isLabour ? `<div style="margin-top:16px">${entriesCard}</div>` : ''}`;
+      ${isProd
+        ? `${formHtml}${prodCard}<div style="margin-top:16px">${entriesCard}</div>`
+        : `<div class="grid-2${isLabour ? ' labour-grid' : ''}">${formHtml}${isLabour ? attendanceCard : entriesCard}</div>${isLabour ? `<div style="margin-top:16px">${entriesCard}</div>` : ''}`}`;
+
+    if (isProd) drawProductionChart(recs);
 
     if (kind === 'labour') bindLiveTotals();
     document.getElementById('attPng')?.addEventListener('click', downloadAttendancePng);
-    if (kind === 'production') { bindLotEnd(); bindAreaMulti(); }
+    if (kind === 'production') { bindLotEnd(); bindAreaMulti(); bindLotPick(); }
   }
 
   async function saveEntry(form) {
@@ -1409,6 +1509,8 @@ window.APP_CONFIG = {
     const fresh = DASH.cur.production.filter(x => x.data?.stage !== 'dry');
     const lots = [...new Set(fresh.map(x => x.data?.lot).filter(Boolean))].sort();
     const areaNames = DASH.names;
+    if (lotSel && !lots.includes(lotSel)) lotSel = null;
+    $('lotChips').innerHTML = lotChipsHtml(lots, lotSel);
     if (charts.prod) {
       charts.prod.data.labels = areaNames;
       charts.prod.data.datasets = lots.map((lot, i) => {
@@ -1420,6 +1522,7 @@ window.APP_CONFIG = {
           borderRadius: 6, maxBarThickness: 22
         };
       });
+      charts.prod.data.datasets = charts.prod.data.datasets.filter(d => !lotSel || d.label === `Lot ${lotSel}`);
       charts.prod.update('none');
     }
     $('prodSel').textContent = 'kg per lot, by area';
@@ -1689,6 +1792,12 @@ window.APP_CONFIG = {
     $('dashTo').addEventListener('change', e => setDashRange('to', e.target.value));
     $('refresh').addEventListener('click', () => route());
     $('areaSel').addEventListener('change', e => setSel(e.target.value || null));
+    $('lotChips').addEventListener('click', e => {
+      const b = e.target.closest('button[data-lot]');
+      if (!b) return;
+      lotSel = b.dataset.lot || null;
+      updateSel();
+    });
 
     const legend = $('legend');
     legend.addEventListener('click', e => {
@@ -1771,8 +1880,24 @@ window.APP_CONFIG = {
       t.dry += N(r.qty) * N(s.kg) / N(r.data.fresh);
     }));
 
+    // fresh and dry kg per area; a multi-area picking is split equally between its areas
+    const areaTot = {};
+    dry.forEach(r => r.data.sources.forEach(s => {
+      const names = String(s.area || '').split(' + ').filter(Boolean);
+      names.forEach(a => {
+        const t = areaTot[a] ||= { fresh: 0, dry: 0 };
+        t.fresh += N(s.kg) / names.length;
+        t.dry += N(r.qty) * N(s.kg) / N(r.data.fresh) / names.length;
+      });
+    }));
+    const chartAreas = Object.keys(areaTot).sort();
+
     view().innerHTML = `
       ${pageHead('Dry cardamom', 'Tick the picking dates dried together, then enter the dry weight.')}
+      <section class="glass card stack" style="margin-bottom:16px">
+        <h2>Area-wise fresh and dry (kg)</h2>
+        <div class="chartbox" style="height:320px"><canvas id="dryChart"></canvas></div>
+      </section>
       <div class="grid-2">
         <form class="glass card stack" id="dryForm">
           <label><span>Lot</span><select name="lot">${optionList(lots)}<option value="__add_new_lot__">＋ Add new lot…</option></select></label>
@@ -1793,6 +1918,33 @@ window.APP_CONFIG = {
             [esc(t.lot), esc(t.area), fmtNum(t.fresh), fmtNum(t.dry), percent(t.dry, t.fresh)]))}
         </section>
       </div>`;
+
+    if (charts.dry) charts.dry.destroy();
+    charts.dry = new Chart($('dryChart'), {
+      type: 'bar',
+      data: {
+        labels: chartAreas,
+        datasets: [
+          { label: 'Fresh kg', data: chartAreas.map(a => areaTot[a].fresh), backgroundColor: 'rgba(198,247,106,.55)', borderRadius: 6, maxBarThickness: 40 },
+          { label: 'Dry kg', data: chartAreas.map(a => areaTot[a].dry), backgroundColor: '#f3b651', borderRadius: 6, maxBarThickness: 40 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 600 },
+        plugins: {
+          legend: { display: true, position: 'top', labels: { boxWidth: 10, boxHeight: 10, font: { size: 11 } } },
+          tooltip: {
+            backgroundColor: 'rgba(8,14,11,.9)', borderColor: 'rgba(198,247,106,.3)', borderWidth: 1,
+            callbacks: { label: c => `${c.dataset.label}: ${fmtInt(c.parsed.y)} kg` }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, title: { display: true, text: 'Area' } },
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.05)' }, ticks: { callback: v => fmtInt(v) }, title: { display: true, text: 'kg' } }
+        }
+      }
+    });
 
     const f = $('dryForm');
     const el = f.elements;
