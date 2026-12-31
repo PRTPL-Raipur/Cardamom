@@ -99,7 +99,7 @@ body.page #board{position:relative;width:auto;height:auto;overflow:visible}
 body.page .rail{position:fixed;left:16px;top:92px;z-index:20}
 body.page .topbar{position:fixed;left:16px;right:16px;top:14px;z-index:20}
 body.page .dash-el{display:none!important}
-body.page .view{margin:92px 16px 48px 90px;max-width:1240px;padding:0}
+body.page .view{margin:92px 16px 48px 90px;max-width:none;padding:0}
 
 /* ---------- dashboard map ---------- */
 .scene{position:absolute;inset:0;overflow:hidden}
@@ -189,6 +189,21 @@ body.page .view{margin:92px 16px 48px 90px;max-width:1240px;padding:0}
 .page-head p{color:var(--muted);max-width:60ch}
 .card{padding:22px 24px}
 .grid-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+.labour-grid{grid-template-columns:320px minmax(0,1fr)}
+.multi-field{margin-bottom:4px}
+.field-label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.multi summary{list-style:none;cursor:pointer;padding:10px 12px;border:1px solid rgba(198,247,106,.22);border-radius:14px;background:rgba(8,14,11,.55);font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.multi summary::-webkit-details-marker{display:none}
+.multi-list{display:grid;gap:8px;padding:10px 12px;margin-top:6px;border:1px solid var(--stroke);border-radius:14px;background:rgba(8,14,11,.92)}
+.multi-list label{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
+.multi-list input{width:auto}
+.att-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-bottom:12px}
+.att-head h2{justify-self:start}
+.att-head .btn{justify-self:end}
+.att-range{display:flex;gap:10px;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+.att-range input{width:auto;padding:6px 10px;border-radius:12px;font-size:12px}
+.daycell span{display:block;white-space:nowrap}
+.daycell .dn{font-weight:600;color:var(--lime);font-size:11px;letter-spacing:.08em}
 .section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .range-bar{display:flex;flex-wrap:wrap;gap:10px}
 .range-bar label{display:flex;align-items:center;gap:8px}
@@ -199,11 +214,11 @@ body.page .view{margin:92px 16px 48px 90px;max-width:1240px;padding:0}
 .total-box .grand{font-weight:700;color:var(--lime)}
 .tbl-wrap{overflow:auto;border-radius:16px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:10px 12px;text-align:left;border-bottom:1px solid rgba(198,247,106,.1);white-space:nowrap}
+th,td{padding:10px 12px;text-align:center;border-bottom:1px solid rgba(198,247,106,.1);white-space:nowrap}
 th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.08em;background:rgba(255,255,255,.03)}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:center;font-variant-numeric:tabular-nums}
 tbody tr:hover{background:rgba(198,247,106,.06)}
-td.actions{text-align:right}
+td.actions{text-align:center}
 td.actions .ibtn{display:inline-grid;margin-left:4px}
 .empty{color:var(--muted);padding:20px 0;text-align:center}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(255,255,255,.12)}
@@ -379,10 +394,10 @@ body.dash .photo{display:none}
     </div>
   </section>
 
-  <!-- bottom centre: production by week -->
+  <!-- bottom centre: production by area, one bar per lot -->
   <section class="glass production dash-el" aria-label="Production">
     <div class="ph">
-      <h3>Weekly production <span class="sub" id="prodSel">all areas · kg per week</span></h3>
+      <h3>Production by area <span class="sub" id="prodSel">kg per lot</span></h3>
       <select class="sel" id="areaSel" aria-label="Choose area"></select>
     </div>
     <div class="chartbox"><canvas id="prodChart"></canvas></div>
@@ -551,7 +566,7 @@ window.APP_CONFIG = {
   ];
 
   const KIND_TEXT = {
-    labour: { title: 'Labour attendance', sub: 'Enter the number of men and women per day. Wages are rate × count, plus bus fare per person.' },
+    labour: { title: 'Labour attendance', sub: 'Pick the area, then enter the number of men and women per day. Wages are rate × count, plus bus fare per person.' },
     medicine: { title: 'Medicine used', sub: 'Pick the area, the item and the quantity used (ltr or kg).' },
     expense: { title: 'Other expenses', sub: 'Expenses done in an area, or miscellaneous, with a remark.' },
     production: { title: 'Production by lot', sub: 'Each lot runs for the lot length set in Settings (45 days by default).' }
@@ -663,11 +678,34 @@ window.APP_CONFIG = {
   /* =========================================================
      data entry pages (labour, production, medicine, expenses)
      ========================================================= */
+  // default labour range: Monday to Friday of the current week
+  function weekRange() {
+    const t = new Date();
+    const mon = new Date(t);
+    mon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+    const fri = new Date(mon);
+    fri.setDate(mon.getDate() + 4);
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return { from: iso(mon), to: iso(fri) };
+  }
+
   function rangeBar(key) {
     const r = ranges[key] || (ranges[key] = { from: monthStart(), to: todayStr() });
     return `<div class="range-bar">
       <label>From <input type="date" data-range="${key}" data-side="from" value="${r.from}"></label>
       <label>To <input type="date" data-range="${key}" data-side="to" value="${r.to}"></label>
+    </div>`;
+  }
+
+  // multi-select area dropdown: a button that opens a list of checkboxes
+  function areaMulti(options, selected) {
+    const chosen = options.filter(o => selected.includes(o));
+    return `<div class="multi-field">
+      <span class="field-label">Area <small>(one or more)</small></span>
+      <details class="multi">
+        <summary>${chosen.length ? chosen.map(o => esc(o)).join(', ') : 'Choose areas'}</summary>
+        <div class="multi-list">${options.map(o => `<label><input type="checkbox" name="areas" value="${esc(o)}" ${chosen.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div>
+      </details>
     </div>`;
   }
 
@@ -702,6 +740,7 @@ window.APP_CONFIG = {
 
     if (kind === 'labour') {
       const cats = cfg('labour');
+      h += selectField('area', 'Area', cfg('area').map(a => a.label), rec?.area);
       h += cats.length ? `<div class="cats">` + cats.map(c => {
         const line = (d.lines || []).find(l => String(l.id) === String(c.id));
         return `<label class="cat"><span>${esc(c.label)} <small>₹ ${fmtNum(c.value)} / day</small></span>
@@ -724,7 +763,7 @@ window.APP_CONFIG = {
     if (kind === 'production') {
       h += `<label><span>Lot number</span><input name="lot" required value="${esc(d.lot || '')}" placeholder="e.g. L-07"></label>
         <p class="hint" id="lotEnd"></p>`
-        + selectField('area', 'Area', cfg('area').map(a => a.label), rec?.area)
+        + areaMulti(cfg('area').map(a => a.label), d.areas || (rec?.area ? [rec.area] : []))
         + `<label><span>Production (kg)</span><input type="number" step="0.01" min="0" name="qty" required value="${rec?.qty ?? ''}"></label>`;
     }
     h += fields(kind).map(f => customInput(f, custom[f.meta?.key])).join('');
@@ -735,6 +774,7 @@ window.APP_CONFIG = {
   const COLS = {
     labour: [
       ['Date', r => r.rec_date],
+      ['Area', r => r.area],
       ['Persons', r => N(r.data?.persons), 'num'],
       ['Wages', r => money(r.data?.wages), 'num'],
       ['Bus', r => money(r.data?.bus), 'num'],
@@ -767,8 +807,163 @@ window.APP_CONFIG = {
         </td></tr>`).join('')}</tbody></table></div>`;
   }
 
+  // labour matrix: only days with entries, grouped by Monday-to-Friday week, with a WEEK TOTAL row per week
+  function labourMatrix(recs) {
+    const areas = cfg('area').map(a => a.label);
+    const known = new Set(areas);
+    const colKey = x => (x.area && known.has(x.area) ? x.area : 'No area');
+    const cols = recs.some(x => colKey(x) === 'No area') ? [...areas, 'No area'] : areas;
+    const span = cols.length + 3;
+    const countOf = (x, re) => sum((x.data?.lines || []).filter(l => re.test(l.label || '')), l => l.count);
+    const sexOf = list => ({ m: sum(list, x => countOf(x, /^male/i)), f: sum(list, x => countOf(x, /^female/i)) });
+    const pad = n => String(n).padStart(2, '0');
+    const part = n => (N(n) ? pad(n) : '-');
+    const cell = s => `${part(s.m)}/${part(s.f)}`;
+    const amt = v => (N(v) ? money(v) : '-');
+    const WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const fmt = d => `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${String(d.getFullYear()).slice(-2)}`;
+    const rowCells = list => cols.map(c => `<td>${cell(sexOf(list.filter(x => colKey(x) === c)))}</td>`).join('')
+      + `<td>${cell(sexOf(list))}</td><td>${amt(sum(list, x => x.amount))}</td>`;
+
+    const r = ranges.labour || weekRange();
+    const byDay = {};
+    recs.forEach(x => { (byDay[x.rec_date] ||= []).push(x); });
+
+    // walk the range; keep only days that have entries, grouped by the Monday that starts their week
+    const weeks = [];
+    const end = new Date(r.to + 'T00:00:00');
+    for (let d = new Date(r.from + 'T00:00:00'); d <= end; d.setDate(d.getDate() + 1)) {
+      const list = byDay[keyOf(d)];
+      if (!list || !list.length) continue;
+      const mon = new Date(d);
+      mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      let wk = weeks[weeks.length - 1];
+      if (!wk || wk.monKey !== keyOf(mon)) { wk = { monKey: keyOf(mon), days: [] }; weeks.push(wk); }
+      wk.days.push({ d: new Date(d), list });
+    }
+
+    const body = weeks.map(wk => {
+      const weekList = wk.days.flatMap(x => x.list);
+      const rows = wk.days.map(({ d, list }) =>
+        `<tr><td class="daycell"><span class="dn">${WD[d.getDay()]}</span><span class="dd">${fmt(d)}</span></td>${rowCells(list)}</tr>`).join('');
+      return rows + `<tr style="font-weight:600;background:rgba(198,247,106,.06)"><td>WEEK TOTAL</td>${rowCells(weekList)}</tr>`;
+    }).join('');
+
+    const head = cols.map(c => `<th>${esc(c)}</th>`).join('');
+    const sub = cols.map(() => `<th>MALE/FEMALE</th>`).join('');
+    return `<div class="matrix-wrap"><div class="tbl-wrap"><table id="attTable">
+      <thead><tr><th>DATE</th>${head}<th>TOTAL</th><th>LABOUR AMOUNT</th></tr>
+      <tr><th></th>${sub}<th>MALE/FEMALE</th><th></th></tr></thead>
+      <tbody>${body || `<tr><td colspan="${span}" class="empty">No entries in this range</td></tr>`}</tbody>
+    </table></div></div>`;
+  }
+
+  // download only the attendance table as a PNG, drawn straight from the table cells
+  function downloadAttendancePng() {
+    const table = document.getElementById('attTable');
+    if (!table) return toast('Nothing to export', 'error');
+    const r = ranges.labour || weekRange();
+    const dmy = v => { const [y, m, d] = v.split('-'); return `${d}-${m}-${y.slice(-2)}`; };
+    const LIME = '#c6f76a', INK = '#eef5ea', MUTED = '#94a897', BG = '#101b15', LINE = 'rgba(198,247,106,.16)';
+    const FONT = 'Inter, system-ui, sans-serif';
+    const pad = 14, rowH = 44, headH = 36, titleH = 56, minColW = 70;
+
+    // a day cell has two lines (day name, date); every other cell has one
+    const cellLines = td => {
+      const parts = [...td.querySelectorAll('.dn, .dd')].map(e => e.textContent.trim());
+      return parts.length ? parts : [td.textContent.trim()];
+    };
+    const rows = [...table.rows].map(tr => {
+      const cells = [...tr.cells].map(td => ({ lines: cellLines(td), span: td.colSpan || 1 }));
+      let kind = 'body';
+      if (tr.parentElement.tagName === 'THEAD') kind = 'head';
+      else if (tr.cells[0] && tr.cells[0].textContent.startsWith('WEEK TOTAL')) kind = 'total';
+      else if (cells.length === 1 && cells[0].span > 1) kind = 'empty';
+      return { kind, cells };
+    });
+    const ncols = Math.max(...rows.map(rw => rw.cells.reduce((t, c) => t + c.span, 0)));
+    const fontFor = kind => kind === 'head' ? `600 11px ${FONT}`
+      : kind === 'total' ? `600 13px ${FONT}` : `13px ${FONT}`;
+
+    const measure = document.createElement('canvas').getContext('2d');
+    const colW = new Array(ncols).fill(minColW);
+    rows.forEach(rw => {
+      let col = 0;
+      rw.cells.forEach(c => {
+        if (c.span === 1) {
+          measure.font = fontFor(rw.kind);
+          const w = Math.max(...c.lines.map(l => measure.measureText(l).width));
+          colW[col] = Math.max(colW[col], Math.ceil(w) + 28);
+        }
+        col += c.span;
+      });
+    });
+    const titleText = `Labour attendance · ${dmy(r.from)} to ${dmy(r.to)}`;
+    measure.font = `600 18px ${FONT}`;
+    let wantW = measure.measureText(titleText).width + 2 * pad;
+    rows.forEach(rw => rw.cells.forEach(c => {
+      if (c.span > 1) { measure.font = fontFor(rw.kind); wantW = Math.max(wantW, measure.measureText(c.lines[0]).width + 2 * pad + 20); }
+    }));
+    const sumW = colW.reduce((a, b) => a + b, 0);
+    if (wantW > sumW) colW[ncols - 1] += Math.ceil(wantW - sumW);
+    const W = colW.reduce((a, b) => a + b, 0) + 2 * pad;
+    const H = titleH + rows.reduce((t, rw) => t + (rw.kind === 'head' ? headH : rowH), 0) + pad;
+
+    const canvas = document.createElement('canvas');
+    const scale = 2;
+    canvas.width = W * scale; canvas.height = H * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = LIME; ctx.font = `600 18px ${FONT}`;
+    ctx.fillText(titleText, pad, titleH / 2);
+
+    let y = titleH;
+    rows.forEach(rw => {
+      const h = rw.kind === 'head' ? headH : rowH;
+      if (rw.kind === 'total') { ctx.fillStyle = 'rgba(198,247,106,.06)'; ctx.fillRect(pad, y, W - 2 * pad, h); }
+      let x = pad, col = 0;
+      rw.cells.forEach(c => {
+        const w = colW.slice(col, col + c.span).reduce((a, b) => a + b, 0);
+        ctx.textAlign = 'center';
+        const n = c.lines.length;
+        c.lines.forEach((ln, i) => {
+          if (n === 2 && i === 0) { ctx.font = `600 11px ${FONT}`; ctx.fillStyle = LIME; }
+          else { ctx.font = fontFor(rw.kind); ctx.fillStyle = rw.kind === 'head' ? MUTED : INK; }
+          ctx.fillText(ln, x + w / 2, y + h / 2 + (i - (n - 1) / 2) * 15);
+        });
+        x += w; col += c.span;
+      });
+      ctx.fillStyle = LINE; ctx.fillRect(pad, y + h - 1, W - 2 * pad, 1);
+      y += h;
+    });
+
+    canvas.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `attendance_${r.from}_to_${r.to}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, 'image/png');
+  }
+
   function entrySummary(kind, recs) {
-    if (kind === 'labour') return `<p class="muted">Person-days <b>${sum(recs, r => r.data?.persons)}</b> · Total <b>${money(sum(recs, r => r.amount))}</b></p>`;
+    if (kind === 'labour') {
+      const groups = {};
+      recs.forEach(r => {
+        const k = r.area || 'No area';
+        groups[k] = groups[k] || { p: 0, t: 0 };
+        groups[k].p += N(r.data?.persons);
+        groups[k].t += N(r.amount);
+      });
+      const byArea = Object.entries(groups)
+        .map(([k, v]) => `${esc(k)}: ${v.p} person-days · ${money(v.t)}`).join('<br>');
+      return `<p class="muted">Person-days <b>${sum(recs, r => r.data?.persons)}</b> · Total <b>${money(sum(recs, r => r.amount))}</b></p>`
+        + (byArea ? `<p class="muted">${byArea}</p>` : '');
+    }
     if (kind === 'expense') return `<p class="muted">Total <b>${money(sum(recs, r => r.amount))}</b></p>`;
     if (kind === 'production') return `<p class="muted">Total <b>${fmtNum(sum(recs, r => r.qty))} kg</b> across ${new Set(recs.map(r => r.data?.lot)).size} lots</p>`;
     return `<p class="muted">${recs.length} entries</p>`;
@@ -784,11 +979,30 @@ window.APP_CONFIG = {
         wages += c * N(inp.dataset.rate);
       });
       const bus = persons * busFare();
-      $('liveTotals').innerHTML = `Persons <b>${persons}</b> · Wages <b>${money(wages)}</b> · Bus <b>${money(bus)}</b>
+      $('liveTotals').innerHTML = `Persons <b>${persons}</b> · Wages <b>${money(wages)}</b>
         <span class="grand">Total ${money(wages + bus)}</span>`;
     };
     form.addEventListener('input', update);
     update();
+  }
+
+  // areas a production row covers: several for multi-area entries, otherwise its single area
+  const areasOf = x => (x.data?.areas?.length ? x.data.areas : [x.area]);
+  // kg a production row adds to one area: split equally between the areas it covers
+  const shareOf = (x, area) => {
+    if (!area) return N(x.qty);
+    const list = areasOf(x);
+    return list.includes(area) ? N(x.qty) / list.length : 0;
+  };
+
+  // keeps the dropdown summary in step with the ticked areas
+  function bindAreaMulti() {
+    document.querySelectorAll('#entryForm .multi').forEach(d => {
+      d.addEventListener('change', () => {
+        const v = [...d.querySelectorAll('input:checked')].map(i => i.value);
+        d.querySelector('summary').textContent = v.length ? v.join(', ') : 'Choose areas';
+      });
+    });
   }
 
   function bindLotEnd() {
@@ -803,10 +1017,27 @@ window.APP_CONFIG = {
   }
 
   async function renderEntry(kind) {
-    const r = ranges[kind] || (ranges[kind] = { from: monthStart(), to: todayStr() });
+    const r = ranges[kind] || (ranges[kind] = kind === 'labour' ? weekRange() : { from: monthStart(), to: todayStr() });
     const recs = await Api.call('records_list', { kind, from: r.from, to: r.to });
     recMap = Object.fromEntries(recs.map(x => [x.id, x]));
     const rec = editing && editing.kind === kind ? editing : null;
+    const isLabour = kind === 'labour';
+    const attendanceCard = `<section class="glass card fade-up" style="--i:2">
+          <div class="att-head">
+            <h2>Attendance</h2>
+            <div class="att-range">
+              <label>From <input type="date" data-range="${kind}" data-side="from" value="${r.from}"></label>
+              <label>To <input type="date" data-range="${kind}" data-side="to" value="${r.to}"></label>
+            </div>
+            <button class="btn small" type="button" id="attPng">Image download</button>
+          </div>
+          ${labourMatrix(recs)}
+        </section>`;
+    const entriesCard = `<section class="glass card fade-up" style="--i:${isLabour ? 3 : 2}">
+          <div class="section-title"><h2>Entries in range</h2><span class="muted">${recs.length} rows</span></div>
+          ${entrySummary(kind, recs)}
+          ${entriesTable(kind, recs)}
+        </section>`;
 
     view().innerHTML = `
       <section class="glass page-head fade-up" style="--i:0">
@@ -817,7 +1048,7 @@ window.APP_CONFIG = {
         </div>
         ${rangeBar(kind)}
       </section>
-      <div class="grid-2">
+      <div class="grid-2${isLabour ? ' labour-grid' : ''}">
         <form class="glass card fade-up" id="entryForm" data-kind="${kind}" style="--i:1">
           <div class="section-title">
             <h2>${rec ? 'Edit entry' : 'New entry'}</h2>
@@ -826,15 +1057,13 @@ window.APP_CONFIG = {
           <div class="stack">${formFields(kind, rec)}</div>
           <div class="form-actions"><button class="btn primary" type="submit">${rec ? 'Update entry' : 'Save entry'}</button></div>
         </form>
-        <section class="glass card fade-up" style="--i:2">
-          <div class="section-title"><h2>Entries in range</h2><span class="muted">${recs.length} rows</span></div>
-          ${entrySummary(kind, recs)}
-          ${entriesTable(kind, recs)}
-        </section>
-      </div>`;
+        ${isLabour ? attendanceCard : entriesCard}
+      </div>
+      ${isLabour ? `<div style="margin-top:16px">${entriesCard}</div>` : ''}`;
 
     if (kind === 'labour') bindLiveTotals();
-    if (kind === 'production') bindLotEnd();
+    document.getElementById('attPng')?.addEventListener('click', downloadAttendancePng);
+    if (kind === 'production') { bindLotEnd(); bindAreaMulti(); }
   }
 
   async function saveEntry(form) {
@@ -848,6 +1077,7 @@ window.APP_CONFIG = {
     const rec = { kind, rec_date: g('rec_date'), area: null, qty: null, amount: null, data: { custom } };
 
     if (kind === 'labour') {
+      rec.area = g('area');
       const lines = cfg('labour').map(c => {
         const count = N(g('cnt_' + c.id));
         return { id: c.id, label: c.label, count, rate: N(c.value), amount: count * N(c.value) };
@@ -871,9 +1101,12 @@ window.APP_CONFIG = {
       Object.assign(rec.data, { head: g('head'), remark: g('remark') });
     }
     if (kind === 'production') {
-      rec.area = g('area');
+      const areas = fd.getAll('areas').map(String);
+      if (!areas.length) return toast('Choose at least one area', 'error');
+      rec.area = areas.join(' + ');
       rec.qty = N(g('qty'));
       rec.data.lot = g('lot');
+      rec.data.areas = areas;
     }
     if (editing) rec.id = editing.id;
 
@@ -938,7 +1171,7 @@ window.APP_CONFIG = {
     });
 
     const stat = new Map(names.map(n => [n, { kg: 0, exp: 0, lots: new Set(), med: 0 }]));
-    cur.production.forEach(x => { const s = stat.get(x.area); if (s) { s.kg += N(x.qty); s.lots.add(x.data?.lot); } });
+    cur.production.forEach(x => areasOf(x).forEach(a => { const s = stat.get(a); if (s) { s.kg += shareOf(x, a); s.lots.add(x.data?.lot); } }));
     cur.expense.forEach(x => { const s = stat.get(x.area); if (s) s.exp += N(x.amount); });
     cur.medicine.forEach(x => { const s = stat.get(x.area); if (s) s.med++; });
 
@@ -1127,20 +1360,20 @@ window.APP_CONFIG = {
 
       charts.prod = new Chart($('prodChart'), {
         type: 'bar',
-        data: { labels: [], datasets: [{ label: 'kg', data: [], backgroundColor: [], borderRadius: 10, maxBarThickness: 28 }] },
+        data: { labels: [], datasets: [] },
         options: {
           responsive: true, maintainAspectRatio: false,
           animation: { duration: 700 },
           plugins: {
-            legend: { display: false },
+            legend: { display: true, position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, font: { size: 10 } } },
             tooltip: {
-              backgroundColor: 'rgba(8,14,11,.9)', borderColor: 'rgba(198,247,106,.3)', borderWidth: 1, displayColors: false,
-              callbacks: { label: c => fmtInt(c.parsed.y) + ' kg' }
+              backgroundColor: 'rgba(8,14,11,.9)', borderColor: 'rgba(198,247,106,.3)', borderWidth: 1,
+              callbacks: { label: c => `${c.dataset.label}: ${fmtInt(c.parsed.y)} kg` }
             }
           },
           scales: {
-            x: { grid: { display: false } },
-            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.05)' }, ticks: { callback: v => fmtInt(v) } }
+            x: { grid: { display: false }, title: { display: true, text: 'Area' } },
+            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.05)' }, ticks: { callback: v => fmtInt(v) }, title: { display: true, text: 'kg' } }
           }
         }
       });
@@ -1172,16 +1405,24 @@ window.APP_CONFIG = {
     $('dc-v').textContent = money(s ? s.exp : total);
     $('dc-l').textContent = s ? `${sel} · ${total ? Math.round(s.exp / total * 100) : 0}%` : 'all areas';
 
-    const series = DASH.weeks.map(w =>
-      sum(DASH.cur.production.filter(x => weekStart(x.rec_date) === w && (!sel || x.area === sel)), x => x.qty));
-    const peak = series.indexOf(Math.max(...series));
+    // production: x = area, one bar per lot in each area, y = kg (dry batches are left out)
+    const fresh = DASH.cur.production.filter(x => x.data?.stage !== 'dry');
+    const lots = [...new Set(fresh.map(x => x.data?.lot).filter(Boolean))].sort();
+    const areaNames = DASH.names;
     if (charts.prod) {
-      charts.prod.data.labels = DASH.weeks.map(fmtDay);
-      charts.prod.data.datasets[0].data = series;
-      charts.prod.data.datasets[0].backgroundColor = series.map((_, i) => i === peak ? '#c6f76a' : 'rgba(198,247,106,.24)');
+      charts.prod.data.labels = areaNames;
+      charts.prod.data.datasets = lots.map((lot, i) => {
+        const rows = fresh.filter(x => x.data?.lot === lot);
+        return {
+          label: `Lot ${lot}`,
+          data: areaNames.map(a => sum(rows, x => shareOf(x, a))),
+          backgroundColor: DCOL[i % DCOL.length],
+          borderRadius: 6, maxBarThickness: 22
+        };
+      });
       charts.prod.update('none');
     }
-    $('prodSel').textContent = (sel || 'all areas') + ' · kg per week';
+    $('prodSel').textContent = 'kg per lot, by area';
     $('areaSel').value = sel || '';
   }
 
